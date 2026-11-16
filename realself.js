@@ -100,6 +100,7 @@ function figureJoints(p, Bd, J3, MIR) {
   return J;
 }
 var PLAIN_OVERLAY = { fillA: 0.035, rimA: 0.1 };
+var PLAIN_OVERLAY_TV = { fillA: 0.2, rimA: 0.7 };
 function create2(BP, opt) {
   const cfg = BP.realSelf || {}, MIR = cfg.view === "mirror";
   const cv = document.createElement("canvas");
@@ -121,7 +122,7 @@ function create2(BP, opt) {
   const st = { person: null, failed: false, ghost: null, playSince: 0, mode: null, fade: null };
   const outfit = cfg.outfit || "casual", base = opt.base || "./assets/people/";
   loadBody(base + (TV ? OUTFITS[outfit].url0 : OUTFITS[outfit].url)).then((t) => {
-    const p = makePerson(t, { look: "glass", outfit, lod: TV ? 1 : 0, shadow: false, plainLook: PLAIN_OVERLAY });
+    const p = makePerson(t, { look: "glass", outfit, lod: TV ? 1 : 0, shadow: false, plainLook: TV ? PLAIN_OVERLAY_TV : PLAIN_OVERLAY });
     p.root.rotation.y = MIR ? 0 : Math.PI;
     scene.add(p.root);
     p.opacity = 0;

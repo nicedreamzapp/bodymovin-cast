@@ -26,7 +26,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import {
   mergeGeometries
@@ -1937,7 +1937,7 @@ import "./chunk-NWIHTO7D.js";
   }
   addEventListener("resize", resizeHud);
   resizeHud();
-  const FONT = (w, s) => "".concat(w, " ").concat(Math.round(s), "px system-ui, -apple-system, 'Segoe UI', sans-serif");
+  const FONT = (w, s, role) => "".concat(w, " ").concat(Math.round(BodyMovin.tvFont(s, role || "body", DPR)), "px system-ui, -apple-system, 'Segoe UI', sans-serif");
   let buttons = [], focusIdx = 0;
   function pill(x, y, w, h, r, fill, stroke) {
     ctx.beginPath();
@@ -1979,8 +1979,8 @@ import "./chunk-NWIHTO7D.js";
   function sideW(w, h, f = 0.22) {
     return Math.max(w * f, Math.min(w, h) * 0.34);
   }
-  function text(str, x, y, size, color = "#fff", align = "center", weight = 800, shadow = true) {
-    ctx.font = FONT(weight, size);
+  function text(str, x, y, size, color = "#fff", align = "center", weight = 800, shadow = true, role) {
+    ctx.font = FONT(weight, size, role);
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
     if (shadow) {
@@ -2234,9 +2234,11 @@ import "./chunk-NWIHTO7D.js";
   }
   function drawPlay(now, t) {
     const u = Math.min(W, H) / 100;
-    const sec = Math.max(0, Math.ceil(G.time)), low = G.time < 10, ph = Math.max(40, u / DPR * 6.4) * DPR, fs = ph * 0.5, pad = ph * 0.45;
+    let sec = Math.max(0, Math.ceil(G.time)), low = G.time < 10, ph = Math.max(40, u / DPR * 6.4) * DPR;
+    ph = Math.max(ph, BodyMovin.tvFont(ph * 0.5, "score", DPR) / 0.5);
+    const fs = ph * 0.5, pad = ph * 0.45;
     const tStr = "".concat(Math.floor(sec / 60), ":").concat(String(sec % 60).padStart(2, "0")), sStr = G.score.toLocaleString();
-    ctx.font = FONT(900, fs);
+    ctx.font = FONT(900, fs, "score");
     const tw = ctx.measureText(tStr).width, sw = ctx.measureText(sStr).width, cw = tw + sw + pad * 3;
     const rStr = G.chain > 0 && G.comboT > 0 ? "COMBO ×".concat(G.mult) : "";
     ctx.font = FONT(900, fs * 0.72);
@@ -2246,10 +2248,10 @@ import "./chunk-NWIHTO7D.js";
     hudRects = [{ x: L2.c.x, y: L2.c.y, w: cw / DPR, h: ph / DPR }];
     if (rStr) hudRects.push({ x: L2.r.x, y: L2.r.y, w: rw / DPR, h: ph / DPR });
     pill(cx2, cy2, cw, ph, ph / 2, low ? "rgba(160,20,20,0.7)" : "rgba(10,12,24,0.55)", "rgba(255,255,255,0.18)");
-    text(tStr, cx2 + pad + tw / 2, cy2 + ph / 2, fs, "#fff", "center", 900, false);
+    text(tStr, cx2 + pad + tw / 2, cy2 + ph / 2, fs, "#fff", "center", 900, false, "score");
     ctx.fillStyle = "rgba(255,255,255,0.22)";
     ctx.fillRect(cx2 + pad * 1.5 + tw - DPR / 2, cy2 + ph * 0.25, Math.max(1, DPR), ph * 0.5);
-    text(sStr, cx2 + pad * 2 + tw + sw / 2, cy2 + ph / 2, fs, "#ffd36b", "center", 900, false);
+    text(sStr, cx2 + pad * 2 + tw + sw / 2, cy2 + ph / 2, fs, "#ffd36b", "center", 900, false, "score");
     if (rStr) {
       const x = L2.r.x * DPR, y = L2.r.y * DPR;
       pill(x, y, rw, ph, ph / 2, "rgba(10,12,24,0.55)", "rgba(255,211,107,0.6)");

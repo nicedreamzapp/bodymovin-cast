@@ -191,6 +191,16 @@
     var _a;
     ((_a = BP._on)[ev] || (_a[ev] = [])).push(fn);
   };
+  BP.tvText = () => {
+    const vmin = Math.min(innerWidth || 1280, innerHeight || 720) / 100;
+    return { body: 2.6 * vmin, score: 5.2 * vmin };
+  };
+  BP.tvFont = (px, role = "body", dpr = 1) => {
+    if (typeof window === "undefined" || !window.BP_TV || role === "big") return px;
+    const t = BP.tvText();
+    return Math.max(px, (role === "score" ? t.score : t.body) * (dpr || 1));
+  };
+  BP.font = (weight, px, role, dpr, family) => "".concat(weight, " ").concat(BP.tvFont(px, role, dpr), "px ").concat(family || "-apple-system, system-ui, sans-serif");
   const lastEv = {};
   const NOT_GATED = /* @__PURE__ */ new Set(["ready", "video", "present"]);
   const emit = (ev, d) => {
@@ -329,11 +339,15 @@
     sim = fn;
     BP.simulating = !!fn;
   };
-  const START_STATES = /^(title|end|over|gameover|menu|results?|done|finish|ready)$/i;
+  const START_STATES = /^(title|end|over|gameover|menu|results?|done|finish|ready|pick|choose|select|intro|howto|waiting|wait|next|turn|between|idle)$/i;
+  let sbAt = 0, sbEl = null;
   function startButton() {
-    return [...document.querySelectorAll("#start, #again, button, .btn, [data-hover]")].find((e) => {
+    const t = performance.now();
+    if (t - sbAt < 250 && (!sbEl || sbEl.isConnected)) return sbEl;
+    sbAt = t;
+    return sbEl = [...document.querySelectorAll("#start, #again, button, .btn, [data-hover]")].find((e) => {
       const r = e.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden" && /^\s*(start|play again|again|play)\b/i.test(e.innerText || "");
+      return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden" && +getComputedStyle(e).opacity > 0.05 && /^\s*(start|play again|again|play)\b/i.test(e.innerText || "");
     });
   }
   const UPS = { p: null, t: 0, sp: 9 };
@@ -358,11 +372,18 @@
   }
   function armsStartable() {
     if (/(^|\/)(index\.html)?$/.test(location.pathname)) return false;
+    if (BP._partyModal) return !!(BP.party && BP.party.armsReady());
+    if (BP.paused) return false;
     const s = window.__game && window.__game.state;
-    return s ? START_STATES.test(String(s)) : !!startButton();
+    return (s ? START_STATES.test(String(s)) : false) || !BP.inPlay && BP._mode !== "play" && !!startButton();
   }
   BP._dbgStart = () => ({ startable: armsStartable(), lock: !!BP._armsStartLock, up: !!(BP.body && BP.body.armsUp), present: BP.present, legs: BP.legsSeen, framing: BP.framing || "" });
   function pressStart() {
+    if (BP._partyModal && BP.party) {
+      BP.party.primary();
+      emit("armsStart");
+      return;
+    }
     const s = window.__game && window.__game.state;
     if (s && START_STATES.test(String(s))) {
       for (const tgt of [window, document]) tgt.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
@@ -737,7 +758,7 @@
       }
       if (BP.ready && !BP._armsStartLock && armsStartable() && BP.present !== false) {
         const upStill = bothUpStill(now);
-        BP.armsStart = upStill ? Math.min(1, (BP.armsStart || 0) + dt / 1) : Math.max(0, (BP.armsStart || 0) - dt * 3);
+        BP.armsStart = upStill ? Math.min(1, (BP.armsStart || 0) + dt / (BP.startHold || 2)) : Math.max(0, (BP.armsStart || 0) - dt * 3);
         if (BP.armsStart >= 1) {
           BP.armsStart = 0;
           BP._armsStartLock = true;
@@ -1759,7 +1780,7 @@
     const pts = glove ? [[0, 0.075], [0.06, 0.1], [0.1, 0.14], [0.17, 0.155], [0.24, 0.135], [0.32, 0.095], [0.355, 0], [0.33, -0.09], [0.25, -0.135], [0.14, -0.13], [0.06, -0.1], [0, -0.075]] : [[0, 0.05], [0.07, 0.072], [0.13, 0.115], [0.19, 0.12], [0.175, 0.078], [0.2, 0.06], [0.28, 0.06], [0.345, 0.04], [0.37, 5e-3], [0.355, -0.035], [0.3, -0.065], [0.19, -0.075], [0.09, -0.068], [0, -0.05]];
     return smoothClosed(pts.map(([x, y]) => Q2.at(W0, f, n, x * t, y * t)));
   }
-  let selfMk = null;
+  let selfMk = null, selfOl = null;
   const REALSELF = { inst: null, loading: false, failed: false, base: document.currentScript && document.currentScript.src || location.href };
   function realSelfReady() {
     if (REALSELF.inst) return true;
@@ -1908,8 +1929,9 @@
         }
         m.globalCompositeOperation = "source-over";
         const FA2 = FG().alpha || (menuFig ? 0.2 : 0.13);
+        const tvFig = !!window.BP_TV;
         ctx.save();
-        ctx.globalAlpha = selfA * (big ? Math.min(1, FA2 * 1.25) : 0.5) * (menuFig ? 1 : 0.35);
+        ctx.globalAlpha = tvFig ? selfA * 0.45 : selfA * (big ? Math.min(1, FA2 * 1.25) : 0.5) * (menuFig ? 1 : 0.35);
         if (!big) {
           ctx.save();
           ctx.globalAlpha = selfA;
@@ -1934,6 +1956,42 @@
         }
         ctx.drawImage(selfMk, 0, 0);
         ctx.restore();
+        if (tvFig) {
+          let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+          for (const k in R) {
+            const q = R[k];
+            if (!q) continue;
+            x0 = Math.min(x0, q[0]);
+            y0 = Math.min(y0, q[1]);
+            x1 = Math.max(x1, q[0]);
+            y1 = Math.max(y1, q[1]);
+          }
+          const pad = t * 1.5, bx = Math.max(0, Math.floor(x0 - pad)), by2 = Math.max(0, Math.floor(y0 - pad)), bw = Math.min(W, Math.ceil(x1 + pad)) - bx, bh = Math.min(H, Math.ceil(y1 + pad)) - by2;
+          if (bw > 4 && bh > 4) {
+            if (!selfOl) selfOl = document.createElement("canvas");
+            if (selfOl.width !== W || selfOl.height !== H) {
+              selfOl.width = W;
+              selfOl.height = H;
+            }
+            const o2 = selfOl.getContext("2d"), r = Math.max(1, 2 * W / Math.max(1, innerWidth));
+            o2.globalCompositeOperation = "source-over";
+            o2.clearRect(bx, by2, bw, bh);
+            for (let i = 0; i < 8; i++) {
+              const a = i * Math.PI / 4;
+              o2.drawImage(selfMk, bx, by2, bw, bh, bx + Math.cos(a) * r, by2 + Math.sin(a) * r, bw, bh);
+            }
+            o2.globalCompositeOperation = "source-in";
+            o2.fillStyle = "rgba(236,248,255,1)";
+            o2.fillRect(bx, by2, bw, bh);
+            o2.globalCompositeOperation = "destination-out";
+            o2.drawImage(selfMk, bx, by2, bw, bh, bx, by2, bw, bh);
+            o2.globalCompositeOperation = "source-over";
+            ctx.save();
+            ctx.globalAlpha = selfA * 0.9;
+            ctx.drawImage(selfOl, bx, by2, bw, bh, bx, by2, bw, bh);
+            ctx.restore();
+          }
+        }
       }
       if (glove) for (const [sd2, col] of [["l", COL.left], ["r", COL.right]]) {
         const gp = handShape(Bd, sd2, true);
@@ -1965,7 +2023,7 @@
     }
     const v = BP.vis, ri = BP.rawImg, feetOk = ri && ri.lFoot && performance.now() - (BP.imgAt || 0) < 700 ? ri.lFoot[1] < 0.97 && ri.rFoot[1] < 0.97 : !v || v.lFoot === void 0 || v.lFoot > 0.3 && v.rFoot > 0.3;
     if (BP._oldPhone && !sim) {
-      const fs = Math.max(16, H * 0.04);
+      const fs = BP.tvFont(Math.max(16, H * 0.04), "body", W / Math.max(1, innerWidth));
       ctx.save();
       ctx.globalAlpha = 1;
       ctx.font = "900 ".concat(fs, "px -apple-system, system-ui, sans-serif");
@@ -2052,7 +2110,7 @@
     }
     const msg = noticeText(kind), ring = kind === "checkin" ? BP.checkIn || 0 : kind === "starting" ? BP.armsStart || 0 : null;
     const col = kind === "seen" ? "#7dff9a" : kind === "starting" ? "#ffffff" : "#ffd36b";
-    const fs = typeof window !== "undefined" && window.BP_PHONEUI ? Math.max(22 * dpr, Math.min(W, H) * 0.05) : Math.max(13 * dpr, Math.min(W, H) * 0.024);
+    const fs = typeof window !== "undefined" && window.BP_PHONEUI ? Math.max(22 * dpr, Math.min(W, H) * 0.05) : BP.tvFont(Math.max(13 * dpr, Math.min(W, H) * 0.024), "body", dpr);
     c.font = "800 ".concat(fs, "px -apple-system, system-ui, sans-serif");
     const ic = fs * 1.05, tw = c.measureText(msg).width, ph = fs * 1.75, pw = tw + ic + fs * 1.6;
     let y0 = Math.max(3 * dpr, (BP.inPlay ? (_a = BP.noticeTop) != null ? _a : W < H ? 0.19 : 0.105 : 6e-3) * H);
@@ -2805,6 +2863,415 @@
     const r = mb.getBoundingClientRect();
     return r.width ? r.left - Math.max(8, Math.min(innerWidth, innerHeight) * 0.012) : innerWidth;
   };
+  const PARTY = (() => {
+    const KEY2 = "bp_party", COLS = ["#66e0ff", "#ffb347", "#9dff8a", "#ff7ad9", "#ffe066", "#b39dff", "#ff6b6b", "#7dffe0"];
+    const homeUrl = () => (typeof BP_DIR !== "undefined" ? BP_DIR : "") + "index.html";
+    const load = () => {
+      try {
+        const p = JSON.parse(localStorage[KEY2] || "null");
+        return p && p.players && p.players.length && Date.now() - (p.at || 0) < 6 * 36e5 ? p : null;
+      } catch (_) {
+        return null;
+      }
+    };
+    const save = (p) => {
+      try {
+        if (p) {
+          p.at = Date.now();
+          localStorage[KEY2] = JSON.stringify(p);
+        } else localStorage.removeItem(KEY2);
+      } catch (_) {
+      }
+    };
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const fmt = (n) => Number(n || 0).toLocaleString();
+    const show = (p, i) => esc(p.shown && p.shown[i] || fmt(p.round[i]));
+    const P = { turnSecs: 90 };
+    let ov = null, btns = [], keyFn = null, screen = null, lastScoreAt = 0, pendT = null, swap = null, pending = false, pendEl = null;
+    const swallowKey = (e) => {
+      if (pending) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    function hold(on) {
+      pending = on;
+      BP._partyModal = on || !!ov;
+      if (on && !pendEl) {
+        pendEl = document.createElement("div");
+        pendEl.id = "bp-party-hold";
+        pendEl.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147479999;background:transparent";
+        for (const t of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "touchstart", "touchend"]) pendEl.addEventListener(t, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }, true);
+        document.body.appendChild(pendEl);
+        addEventListener("keydown", swallowKey, true);
+      }
+      if (!on && pendEl) {
+        pendEl.remove();
+        pendEl = null;
+        removeEventListener("keydown", swallowKey, true);
+      }
+    }
+    P.pending = () => pending;
+    const tracking = () => (BP.phoneLive || BP.live) && !BP.mouse && !BP.simulating;
+    function swapText() {
+      const el = ov && ov.querySelector("#bpp-swap");
+      if (!el || !swap) return;
+      el.textContent = swap.phase === "out" ? "".concat(swap.prev, ", step out of the picture") : swap.phase === "in" ? "".concat(swap.next, ", step in front of the phone") : "".concat(swap.next, ": raise both hands to start");
+    }
+    P.swap = () => swap && swap.phase;
+    P.state = load;
+    Object.defineProperty(P, "active", { get: () => !!load() });
+    P.names = () => (load() || { players: [] }).players.map((p) => p.n);
+    P.start = (names) => {
+      const players = names.map((n, i) => ({ n: String(n || "Player ".concat(i + 1)).slice(0, 14), c: COLS[i % COLS.length], wins: 0, total: 0 }));
+      save({ players, game: null, turn: 0, round: [], at: Date.now() });
+    };
+    P.stop = () => {
+      save(null);
+      close();
+    };
+    const CSS = "#bp-party{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147480000;display:flex;align-items:center;justify-content:center;color:#fff;\n        background:radial-gradient(120% 90% at 50% 0%,#2a1a55 0%,#0d0a20 60%,#06050d 100%);padding-bottom:max(90px,15vh);box-sizing:border-box;font-family:-apple-system,system-ui,'Segoe UI',sans-serif;--u:min(1vw,1.78vh)}\n      #bp-party .pc{width:min(92vw,calc(var(--u)*110));display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2.2);text-align:center}\n      #bp-party .pk{text-transform:uppercase;letter-spacing:.32em;font-weight:800;font-size:max(14px,calc(var(--u)*1.7));color:#ffd36b}\n      #bp-party .ph{font-weight:900;font-size:max(30px,calc(var(--u)*7));line-height:1.02;margin:0;letter-spacing:normal}\n      #bp-party .ps{font-weight:700;font-size:max(16px,calc(var(--u)*2.4));color:#ffffffc8;margin:0}\n      #bp-party .pl{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*1.6) calc(var(--u)*2.4);margin:calc(var(--u)*.6) 0}\n      #bp-party .pp{display:flex;align-items:center;gap:calc(var(--u)*1.2);padding:calc(var(--u)*1) calc(var(--u)*2);border-radius:999px;background:#ffffff12;border:2px solid #ffffff30;font-weight:800;font-size:max(16px,calc(var(--u)*2.6))}\n      #bp-party .pp i{width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);border-radius:50%;flex:none}\n      #bp-party .pp b{font-weight:900;color:#ffd36b}\n      #bp-party .pp.win{border-color:#ffd36b;background:#ffd36b22}\n      #bp-party .pp.cur{border-color:#fff;background:#ffffff24}\n      #bp-party .pr{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*5);margin-top:calc(var(--u)*1.2)}\n      #bp-party button{position:relative;overflow:hidden;font:900 max(18px,calc(var(--u)*2.5)) -apple-system,system-ui,sans-serif;color:#fff;letter-spacing:.06em;border:2px solid #ffffff50;\n        background:#ffffff14;border-radius:999px;padding:calc(var(--u)*1.3) calc(var(--u)*3.6);cursor:pointer;min-width:calc(var(--u)*20)}\n      #bp-party button.go{background:linear-gradient(90deg,#ff7ad9,#66e0ff);border-color:#fff;font-size:max(22px,calc(var(--u)*3.4));padding:calc(var(--u)*1.7) calc(var(--u)*6)}\n      #bp-party button.hot{box-shadow:0 0 0 4px #fff,0 0 calc(var(--u)*3) #ffffff80}\n      #bp-party button .f{position:absolute;left:0;bottom:0;height:calc(var(--u)*.7);width:0;background:#fff}\n      #bp-party button.leave{position:fixed;left:max(14px,calc(var(--u)*2.4));bottom:max(14px,calc(var(--u)*2.4));min-width:0;font-size:max(14px,calc(var(--u)*1.8));padding:calc(var(--u)*1.1) calc(var(--u)*2.6)}\n      #bp-party .pe{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*2) calc(var(--u)*3)}\n      #bp-party .pe label{display:flex;align-items:center;gap:calc(var(--u)*1);background:#ffffff12;border:2px solid #ffffff30;border-radius:999px;padding:calc(var(--u)*.6) calc(var(--u)*.8) calc(var(--u)*.6) calc(var(--u)*1.8)}\n      #bp-party .pe label i{width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);border-radius:50%;flex:none}\n      #bp-party .pe input{width:calc(var(--u)*17);background:none;border:0;outline:0;color:#fff;font:800 max(16px,calc(var(--u)*2.6)) -apple-system,system-ui,sans-serif}\n      #bp-party .pe input:focus{text-decoration:underline #ffffff70}\n      #bp-party .pe .x{min-width:0;padding:calc(var(--u)*.5) calc(var(--u)*1.4);font-size:max(14px,calc(var(--u)*2));margin-left:calc(var(--u)*1.2)}\n      html.bp-phone #bp-party .pc{gap:18px} html.bp-phone #bp-party button{font-size:20px;min-height:56px}\n      html.bp-phone #bp-party .pr{gap:22px}";
+    function mount(html, list, name) {
+      close();
+      screen = name || "card";
+      if (!document.getElementById("bp-party-css")) {
+        const st = document.createElement("style");
+        st.id = "bp-party-css";
+        st.textContent = CSS;
+        document.head.appendChild(st);
+      }
+      ov = document.createElement("div");
+      ov.id = "bp-party";
+      ov.innerHTML = '<div class="pc">' + html + "</div>";
+      document.body.appendChild(ov);
+      btns = [];
+      for (const [sel, act, primary] of list) {
+        const el = ov.querySelector(sel);
+        if (!el) continue;
+        el.insertAdjacentHTML("beforeend", '<span class="f"></span>');
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          act();
+        });
+        btns.push({ el, act, primary, id: "party-" + sel.replace(/\W/g, "") });
+      }
+      for (const t of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"]) ov.addEventListener(t, (e) => e.stopPropagation());
+      keyFn = (e) => {
+        if (!ov) return;
+        const inInput = e.target && e.target.tagName === "INPUT";
+        if (e.key === "Enter" && !inInput) {
+          const b = btns.find((b2) => b2.primary);
+          if (b) {
+            e.preventDefault();
+            b.act();
+          }
+        }
+        if (!inInput || e.key === "Enter") e.stopImmediatePropagation();
+      };
+      addEventListener("keydown", keyFn, true);
+      BP._partyModal = true;
+      if (BP.disarmAll) BP.disarmAll();
+    }
+    function close() {
+      if (ov) ov.remove();
+      ov = null;
+      btns = [];
+      screen = null;
+      swap = null;
+      if (keyFn) removeEventListener("keydown", keyFn, true);
+      keyFn = null;
+      BP._partyModal = pending;
+    }
+    P.close = close;
+    P.screen = () => screen;
+    P.primary = () => {
+      const b = btns.find((b2) => b2.primary);
+      if (b) b.act();
+    };
+    P.armsReady = () => !pending && (screen === "turn" || screen === "next" && (!swap || swap.phase === "ready"));
+    (function loop(now) {
+      RAF0(loop);
+      if (!ov || !BP.dwell) return;
+      if (swap) {
+        const was = swap.phase;
+        if (!tracking()) swap.phase = "ready";
+        else if (swap.phase === "out" && BP.present === false) swap.phase = "in";
+        else if (swap.phase === "in" && BP.present !== false) swap.phase = "ready";
+        else if (swap.phase === "out" && now - swap.at > 2e4 && BP.present !== false) swap.phase = "ready";
+        if (swap.phase !== was) swapText();
+      }
+      for (const b of btns) {
+        const r = b.el.getBoundingClientRect();
+        if (!r.width) continue;
+        const over = BP.handsOver({ x: r.left, y: r.top, w: r.width, h: r.height }, innerWidth, innerHeight, true) > 0;
+        const arms = b.primary && P.armsReady() ? BP.armsStart || 0 : 0;
+        const k = BP.dwell(b.id, over, now, 900);
+        b.el.classList.toggle("hot", over || arms > 0.05);
+        const f = b.el.querySelector(".f");
+        if (f) f.style.width = Math.round(Math.max(k || 0, arms) * 100) + "%";
+        if (k === 1) {
+          b.act();
+          break;
+        }
+      }
+    })(performance.now());
+    const chips = (p, cls = () => "", val = () => "") => p.players.map((q, i) => '<div class="pp '.concat(cls(i), '"><i style="background:').concat(q.c, '"></i>').concat(esc(q.n)).concat(val(i), "</div>")).join("");
+    function startGame() {
+      close();
+      const t0 = performance.now();
+      (function tryStart() {
+        const s = window.__game && window.__game.state, b = startButton();
+        if (s != null ? START_STATES.test(String(s)) : !!b) {
+          if (s != null) {
+            for (const tgt of [window, document]) tgt.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
+          } else b.click();
+        } else if (performance.now() - t0 < 8e3 && !ov) setTimeout(tryStart, 200);
+      })();
+    }
+    function turnScreen(p) {
+      const q = p.players[p.turn];
+      mount(
+        '<div class="pk">PARTY · PLAYER '.concat(p.turn + 1, " OF ").concat(p.players.length, '</div><h1 class="ph" style="color:').concat(q.c, '">').concat(esc(q.n), '\'s turn</h1>\n        <p class="ps">Step in front of the phone, then raise both hands to start</p><div class="pl">').concat(chips(p, (i) => i === p.turn ? "cur" : ""), '</div>\n        <div class="pr"><button class="go" id="bpp-go">START</button></div><button class="leave" id="bpp-end">END PARTY</button>'),
+        [["#bpp-go", startGame, true], ["#bpp-end", () => {
+          P.stop();
+        }]],
+        "turn"
+      );
+    }
+    function handoffScreen(p, prevI, nextI, head, onGo) {
+      const q = p.players[nextI], prev = p.players[prevI] || q;
+      mount(
+        "".concat(head, '<h1 class="ph" style="color:').concat(q.c, '">Next up: ').concat(esc(q.n), ', step in</h1><p class="ps" id="bpp-swap"></p>\n        <div class="pr"><button class="go" id="bpp-go">START</button></div><button class="leave" id="bpp-end">END PARTY</button>'),
+        [["#bpp-go", onGo, true], ["#bpp-end", () => {
+          P.stop();
+        }]],
+        "next"
+      );
+      swap = { phase: prevI === nextI ? "in" : "out", prev: prev.n, next: q.n, at: performance.now() };
+      if (prevI === nextI && BP.present !== false) swap.phase = "ready";
+      swapText();
+    }
+    function nextScreen(p) {
+      handoffScreen(p, p.turn - 1, p.turn, '<div class="pk">'.concat(esc(p.players[p.turn - 1].n), " scored ").concat(show(p, p.turn - 1), '</div>\n        <div class="pl">').concat(chips(p, (i) => i === p.turn ? "cur" : "", (i) => i < p.turn ? " <b>".concat(show(p, i), "</b>") : ""), "</div>"), startGame);
+    }
+    function winnerScreen(p) {
+      const order = p.players.map((q, i) => i).sort((a, b) => (p.round[b] || 0) - (p.round[a] || 0)), top = p.round[order[0]] || 0;
+      const winners = order.filter((i) => (p.round[i] || 0) === top), w = p.players[winners[0]];
+      const title = winners.length > 1 ? "It's a tie!" : "".concat(esc(w.n), " wins!");
+      mount(
+        '<div class="pk">PARTY RESULTS</div><h1 class="ph" style="color:'.concat(winners.length > 1 ? "#ffd36b" : w.c, '">').concat(title, '</h1>\n        <div class="pl">').concat(order.map((i) => {
+          const q = p.players[i];
+          return '<div class="pp '.concat(winners.includes(i) ? "win" : "", '"><i style="background:').concat(q.c, '"></i>').concat(esc(q.n), " <b>").concat(show(p, i), "</b></div>");
+        }).join(""), '</div>\n        <p class="ps">Wins tonight: ').concat(p.players.map((q) => "".concat(esc(q.n), " ").concat(q.wins)).join(" · "), '</p>\n        <div class="pr"><button class="go" id="bpp-again">PLAY AGAIN</button><button id="bpp-next">NEXT GAME</button></div><button class="leave" id="bpp-end">END PARTY</button>'),
+        [
+          ["#bpp-again", () => {
+            const s = load();
+            if (!s) return close();
+            s.turn = 0;
+            s.round = [];
+            save(s);
+            startTurnFromEnd(s);
+          }, true],
+          ["#bpp-next", () => {
+            const s = load();
+            if (s) {
+              s.turn = 0;
+              s.round = [];
+              s.game = null;
+              save(s);
+            }
+            close();
+            location.href = homeUrl();
+          }],
+          ["#bpp-end", () => {
+            P.stop();
+            location.href = homeUrl();
+          }]
+        ],
+        "winner"
+      );
+    }
+    function startTurnFromEnd(s) {
+      turnScreen(s);
+    }
+    let owned = false;
+    P.own = () => {
+      owned = true;
+      const p = load();
+      if (p) {
+        p.game = PAGE;
+        p.turn = 0;
+        p.round = [];
+        p.shown = [];
+        save(p);
+      }
+      return p ? p.players.map((q) => ({ name: q.n, col: q.c })) : null;
+    };
+    P.handoff = (prevI, nextI, html, go) => {
+      const p = load();
+      if (!p) return go();
+      handoffScreen(p, prevI, nextI, html || "", () => {
+        close();
+        go();
+      });
+    };
+    P.finish = (scores, shown) => {
+      const p = load();
+      if (!p) return;
+      owned = true;
+      p.game = PAGE;
+      p.turn = p.players.length;
+      p.round = p.players.map((_, i) => Math.max(0, Math.round(+scores[i] || 0)));
+      p.shown = shown || [];
+      p.players.forEach((q, i) => {
+        q.total = (q.total || 0) + p.round[i];
+      });
+      const top = Math.max(...p.round);
+      p.players.forEach((q, i) => {
+        if (p.round[i] === top && top > 0) q.wins = (q.wins || 0) + 1;
+      });
+      save(p);
+      clearTimeout(pendT);
+      hold(true);
+      pendT = setTimeout(() => {
+        hold(false);
+        const s = load();
+        if (s) winnerScreen(s);
+      }, 2600);
+    };
+    P.score = (game, score, display) => {
+      const p = load();
+      if (!p || !isGamePage || screen || owned) return;
+      if (Date.now() - lastScoreAt < 4e3) return;
+      lastScoreAt = Date.now();
+      if (p.game !== PAGE) {
+        p.game = PAGE;
+        p.turn = 0;
+        p.round = [];
+        p.shown = [];
+      }
+      const sc = Math.max(0, Math.round(Number(score) || 0));
+      p.round[p.turn] = sc;
+      (p.shown || (p.shown = []))[p.turn] = display != null ? String(display) : null;
+      p.players[p.turn].total = (p.players[p.turn].total || 0) + sc;
+      p.turn++;
+      const done = p.turn >= p.players.length;
+      if (done) {
+        const top = Math.max(...p.round.map((v) => v || 0));
+        p.players.forEach((q, i) => {
+          if ((p.round[i] || 0) === top && top > 0) q.wins = (q.wins || 0) + 1;
+        });
+      }
+      save(p);
+      clearTimeout(pendT);
+      hold(true);
+      pendT = setTimeout(() => {
+        hold(false);
+        const s = load();
+        if (!s) return;
+        if (done) winnerScreen(s);
+        else nextScreen(s);
+      }, 2600);
+    };
+    P.enter = () => {
+      const p = load();
+      if (!p || !isGamePage) return;
+      if (p.game !== PAGE) {
+        p.game = PAGE;
+        p.turn = 0;
+        p.round = [];
+        save(p);
+      }
+      if (p.turn >= p.players.length) {
+        p.turn = 0;
+        p.round = [];
+        save(p);
+      }
+      turnScreen(p);
+      const t0 = Date.now(), iv = setInterval(() => {
+        const s = window.__game && window.__game.state;
+        if (screen !== "turn" || Date.now() - t0 > 3e4) return clearInterval(iv);
+        if (BP.inPlay && s != null && !START_STATES.test(String(s))) {
+          close();
+          clearInterval(iv);
+        }
+      }, 300);
+    };
+    P.setup = (onDone) => {
+      const cur = load(), names = cur ? cur.players.map((q) => q.n) : ["Player 1", "Player 2"];
+      const draw = () => {
+        mount(
+          '<div class="pk">PARTY MODE</div><h1 class="ph" style="font-size:max(28px,calc(var(--u)*5.6))">Who\'s playing?</h1>\n          <p class="ps">Take turns, one round each. Type a name, or just start.</p>\n          <div class="pe">'.concat(names.map((n, i) => '<label><i style="background:'.concat(COLS[i % COLS.length], '"></i><input data-i="').concat(i, '" maxlength="14" value="').concat(esc(n), '" aria-label="player ').concat(i + 1, ' name">').concat(names.length > 2 ? '<button class="x" id="bpp-x'.concat(i, '" aria-label="remove">✕</button>') : "", "</label>")).join(""), '</div>\n          <div class="pr">').concat(names.length < 8 ? '<button id="bpp-add">+ ADD PLAYER</button>' : "", '<button class="go" id="bpp-start">START PARTY</button></div>\n          <button class="leave" id="bpp-cancel">').concat(cur ? "END PARTY" : "BACK", "</button>"),
+          [
+            ["#bpp-start", () => {
+              read();
+              P.start(names);
+              close();
+              onDone && onDone(true);
+            }, true],
+            ["#bpp-add", () => {
+              read();
+              names.push("Player ".concat(names.length + 1));
+              draw();
+            }],
+            ["#bpp-cancel", () => {
+              if (cur) save(null);
+              close();
+              onDone && onDone(false);
+            }],
+            ...names.map((_, i) => ["#bpp-x".concat(i), () => {
+              read();
+              names.splice(i, 1);
+              draw();
+            }])
+          ],
+          "setup"
+        );
+      };
+      const read = () => {
+        if (ov) for (const inp of ov.querySelectorAll("input[data-i]")) names[+inp.dataset.i] = inp.value.trim() || "Player ".concat(+inp.dataset.i + 1);
+      };
+      draw();
+    };
+    return P;
+  })();
+  BP.party = PARTY;
+  {
+    const save0 = BP.saveSession;
+    BP.saveSession = function(o = {}) {
+      const r = save0.apply(this, arguments);
+      try {
+        if (o && o.score !== void 0) PARTY.score(o.game, o.score);
+      } catch (_) {
+      }
+      return r;
+    };
+  }
+  {
+    let hs = BP.highScores;
+    Object.defineProperty(BP, "highScores", {
+      configurable: true,
+      get: () => hs,
+      set: (f) => {
+        hs = typeof f !== "function" ? f : Object.assign(function(id, score, opts) {
+          try {
+            PARTY.score(id, score, opts && opts.display);
+          } catch (_) {
+          }
+          return f.apply(this, arguments);
+        }, f);
+      }
+    });
+  }
+  {
+    const ho = BP.handsOver;
+    BP.handsOver = (rect, W, H, own) => BP._partyModal && !own ? 0 : ho(rect, W, H);
+  }
+  if (typeof document !== "undefined" && isGamePage) document.readyState === "loading" ? addEventListener("DOMContentLoaded", () => setTimeout(PARTY.enter, 400)) : setTimeout(PARTY.enter, 400);
   BP._feed = feed;
   BP.tv = !!window.BP_TV;
   window.BodyMovin = BP;

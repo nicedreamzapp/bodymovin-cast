@@ -9,7 +9,7 @@ import {
   setup,
   shake,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import {
@@ -1174,7 +1174,7 @@ import "./chunk-NWIHTO7D.js";
     sfxBell();
   }
   function txt(s, x, y, size, col, align = "center", weight = 800, glow = 0, spacing = 0) {
-    ctx.font = "".concat(weight, " ").concat(Math.round(size), "px ").concat(FONT);
+    ctx.font = "".concat(weight, " ").concat(Math.round(BodyMovin.tvFont(size, "body", DPR)), "px ").concat(FONT);
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
     if ("letterSpacing" in ctx) ctx.letterSpacing = spacing ? Math.round(spacing) + "px" : "0px";
@@ -1420,7 +1420,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.fill();
   }
   function drawHUD(g, now) {
-    const left = ROUND - Math.max(0, g), ph = Math.max(40, U / DPR * 0.064) * DPR, fs = ph * 0.5, pad = ph * 0.45;
+    const left = ROUND - Math.max(0, g), ph0 = Math.max(40, U / DPR * 0.064) * DPR, fsT = BodyMovin.tvFont(ph0 * 0.5, "score", DPR), ph = ph0 * (fsT / (ph0 * 0.5)), fs = fsT, pad = ph * 0.45;
     const tStr = fmtTime(left), sStr = G.score.toLocaleString();
     ctx.font = "900 ".concat(fs, "px ").concat(FONT);
     const tw = ctx.measureText(tStr).width, sw = ctx.measureText(sStr).width, cw = tw + sw + pad * 3;

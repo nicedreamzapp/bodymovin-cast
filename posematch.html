@@ -875,7 +875,7 @@ function button(id, label, cx, cy, w, h, onPress, { ms = 700, primary = false, s
 }
 function ui() {
   const vm = Math.min(innerWidth, innerHeight) / 100, k = DPR;
-  const T = Math.max(10, 1.8 * vm) * k, Hh = Math.max(36, 5.6 * vm) * k, Wb = Math.max(108, 15 * vm) * k, G = Math.max(8, 1.2 * vm) * k, F = Math.max(14, 1.9 * vm) * k;
+  const T = Math.max(10, 1.8 * vm) * k, Hh = Math.max(36, 5.6 * vm) * k, Wb = Math.max(108, 15 * vm) * k, G = Math.max(8, 1.2 * vm) * k, F = BodyMovin.tvFont(Math.max(14, 1.9 * vm) * k, "body", k);
   return { T, L: T, Hh, Wb, G, F, sysR: T + 2 * Wb + 2 * G + Hh, vm: vm * k };
 }
 function sysHome() {
@@ -918,10 +918,11 @@ function drawButton(b, now) {
     }
     ctx.save();
     ctx.fillStyle = "#fff";
-    ctx.font = "800 ".concat(b.fs, "px ").concat(FONT);
+    const bfs = BodyMovin.tvFont(b.fs, "body", DPR);
+    ctx.font = "800 ".concat(bfs, "px ").concat(FONT);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    if (ctx.letterSpacing !== void 0) ctx.letterSpacing = "".concat(b.fs * 0.06, "px");
+    if (ctx.letterSpacing !== void 0) ctx.letterSpacing = "".concat(bfs * 0.06, "px");
     ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + b.h * 0.02);
     ctx.restore();
     return;
@@ -955,7 +956,7 @@ function drawButton(b, now) {
   ctx.roundRect(b.x, b.y, b.w, b.h, r);
   ctx.stroke();
   ctx.fillStyle = "#fff";
-  ctx.font = "800 ".concat(b.h * (b.small ? 0.42 : 0.4), "px ").concat(FONT);
+  ctx.font = "800 ".concat(BodyMovin.tvFont(b.h * (b.small ? 0.42 : 0.4), "body", DPR), "px ").concat(FONT);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (ctx.letterSpacing !== void 0) ctx.letterSpacing = "".concat(b.h * 0.04, "px");
@@ -1352,6 +1353,7 @@ function frameBody(now) {
   };
 }
 function glowText(text, x, y, size2, col, { weight = 900, align = "center", blur = 0.35, alpha = 1, spacing = 0 } = {}) {
+  size2 = BodyMovin.tvFont(size2, "body", DPR);
   if (TVM) size2 = size2 < 40 ? Math.round(size2) : Math.round(size2 / 2) * 2;
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -1476,7 +1478,7 @@ function sprite(key, w, h, draw, map = SPR, obj) {
 }
 const blit = (s) => ctx.drawImage(s, -s.width / 2, -s.height / 2);
 function drawCardTV(c, cw, ch, now, highlight, col, a) {
-  const pad = 6 * DPR, SW = cw + pad * 2, SH2 = ch + pad * 2, fh = ch * 0.78, cap = Math.max((innerWidth >= 960 && innerHeight >= 500 ? 14 : 12) * DPR, ch * 0.13);
+  const pad = 6 * DPR, SW = cw + pad * 2, SH2 = ch + pad * 2, fh = ch * 0.78, cap = BodyMovin.tvFont(Math.max((innerWidth >= 960 && innerHeight >= 500 ? 14 : 12) * DPR, ch * 0.13), "body", DPR);
   blit(sprite("plate|".concat(col, "|").concat(highlight, "|").concat(cw, "|").concat(ch), SW, SH2, () => {
     const g = ctx.createLinearGradient(0, -ch / 2, 0, ch / 2);
     g.addColorStop(0, "rgba(38,36,46,0.82)");
@@ -1566,14 +1568,14 @@ function drawCard(c, x, y, cw, ch, now, highlight) {
     ctx.fillStyle = col;
     ctx.fillText(c.pose.free ? "★" : "?", 0, -ch * 0.06 + Math.sin(tt * 6 + c.beat) * ch * 0.03);
     ctx.shadowBlur = 0;
-    ctx.font = "800 ".concat(Math.max((innerWidth >= 960 && innerHeight >= 500 ? 14 : 12) * DPR, ch * 0.13), "px ").concat(FONT);
+    ctx.font = "800 ".concat(BodyMovin.tvFont(Math.max((innerWidth >= 960 && innerHeight >= 500 ? 14 : 12) * DPR, ch * 0.13), "body", DPR), "px ").concat(FONT);
     ctx.fillText(c.pose.free ? "YOUR MOVE" : "COPY IT", 0, ch * 0.4, cw * 0.96);
     if (c.done && c.snapPose) drawFigure(c.snapPose, 0, -ch / 2 + ch * 0.04, fh / FIG_H, 1 - c.fx * 0.2, { col: "#8dff9a" });
     ctx.restore();
     return;
   }
   drawFigure(c.pose, 0, -ch / 2 + ch * 0.04, fh / FIG_H, 1, { face: false, hop: c.pose.jump ? 0.15 : 0, col: "#f2efe9" });
-  ctx.font = "800 ".concat(Math.max((innerWidth >= 960 && innerHeight >= 500 ? 14 : 12) * DPR, ch * 0.13), "px ").concat(FONT);
+  ctx.font = "800 ".concat(BodyMovin.tvFont(Math.max((innerWidth >= 960 && innerHeight >= 500 ? 14 : 12) * DPR, ch * 0.13), "body", DPR), "px ").concat(FONT);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = col;
@@ -1592,11 +1594,11 @@ function drawFreestyle(c, tt, pulse, songBeat) {
 }
 function hudRow(songBeat) {
   const u = ui(), remain = Math.max(0, (END_BEAT - songBeat) * BEAT), m = Math.floor(remain / 60), sec = Math.floor(remain % 60);
-  const tTxt = "".concat(m, ":").concat(String(sec).padStart(2, "0")), sTxt = score.toLocaleString(), fs = u.Hh * 0.56;
+  const tTxt = "".concat(m, ":").concat(String(sec).padStart(2, "0")), sTxt = score.toLocaleString(), fs = BodyMovin.tvFont(u.Hh * 0.56, "score", DPR), ph = Math.max(u.Hh, fs * 1.7);
   const ws = textW("900 ".concat(fs, "px ").concat(FONT), ctx.letterSpacing, sTxt, 1), wt = textW("700 ".concat(fs * 0.8, "px ").concat(FONT), ctx.letterSpacing, tTxt, 1);
-  const gap = fs * 0.9, pw = Math.max(u.Wb, wt + gap + ws + u.Hh * 0.9), px = W / 2 - pw / 2, row2 = px < u.sysR + u.G, py = row2 ? u.T + u.Hh + u.G : u.T;
+  const gap = fs * 0.9, pw = Math.max(u.Wb, wt + gap + ws + ph * 0.9), px = W / 2 - pw / 2, row2 = px < u.sysR + u.G, py = row2 ? u.T + u.Hh + u.G : u.T;
   const N = BodyMovin.notice, nb = N ? (N.y + N.h) * DPR + u.G : 0;
-  return { u, tTxt, sTxt, fs, ws, wt, gap, pw, px, py, row2, below: Math.max(py + u.Hh + u.G, nb) };
+  return { u, tTxt, sTxt, fs, ph, ws, wt, gap, pw, px, py, row2, below: Math.max(py + ph + u.G, nb) };
 }
 let hudRects = [];
 function liveTips() {
@@ -1606,9 +1608,9 @@ function drawHUD(now, songBeat) {
   const R = hudRow(songBeat), u = R.u;
   const nx = cards.find((c) => !c.done && c.pose), treeUp = !BR.ok && nx && !nx.pose.free && zOf(nx.pose).some((z) => z[1] < 0.25 && Math.abs(z[0] - 0.5) < 0.2) && nx.beat * BEAT - songNow() < BEAT * 4;
   if (!treeUp) {
-    glassPill(R.px, R.py, R.pw, u.Hh);
-    hudRects.push({ x: R.px / DPR, y: R.py / DPR, w: R.pw / DPR, h: u.Hh / DPR });
-    const x0 = W / 2 - (R.wt + R.gap + R.ws) / 2, cy = R.py + u.Hh / 2 + u.Hh * 0.02;
+    glassPill(R.px, R.py, R.pw, R.ph);
+    hudRects.push({ x: R.px / DPR, y: R.py / DPR, w: R.pw / DPR, h: R.ph / DPR });
+    const x0 = W / 2 - (R.wt + R.gap + R.ws) / 2, cy = R.py + R.ph / 2 + R.ph * 0.02;
     ctx.save();
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
@@ -1776,7 +1778,7 @@ function drawEnd(now) {
   const u = ui(), top = u.T + u.Hh + u.G, bh = 0.16 * U, by = H * 0.66, room = by - bh / 2 - top;
   const scx = W > H * 1.05 ? Math.max(W * 0.035, 16) + U * 0.2 : W / 2;
   if (W < H) {
-    const ph = Math.max(u.Hh, H * 0.06), fs = ph * 0.5, txt = "SCORE  " + score.toLocaleString();
+    const ph = Math.max(u.Hh, H * 0.06), fs = BodyMovin.tvFont(ph * 0.5, "score", DPR), txt = "SCORE  " + score.toLocaleString();
     ctx.font = "900 ".concat(fs, "px ").concat(FONT);
     const pw = ctx.measureText(txt).width + ph * 1.2, py = Math.max(u.T, H * 0.012);
     ctx.save();

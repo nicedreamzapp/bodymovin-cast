@@ -41,6 +41,9 @@
     }
     msg.style.display = "block";
   }
+  var ua = navigator.userAgent || "";
+  var desktop = /Windows NT|Macintosh|X11|CrOS/.test(ua) && !/TV|Tizen|Web0S|webOS|NetCast|SmartTV|SMART-TV|HbbTV|CrKey|AFT[A-Z]|Android|BRAVIA|VIZIO|Roku|PlayStation|Xbox|Nintendo|Mobile/i.test(ua) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+  if (qp("desktop") === "0") desktop = false;
   var devId = "";
   try {
     devId = localStorage.getItem("bmScreenId") || "";
@@ -71,12 +74,12 @@
     ws.binaryType = "arraybuffer";
     ws.onopen = function() {
       wsTries = 0;
-      send({ type: "hello", k: key, room, view: true, screen: devId });
+      send({ type: "hello", k: key, room, view: true, screen: devId, desktop });
       if (lastSpeed) send(lastSpeed);
       if (mode === "phone") startStream();
       else if (!decided) setTimeout(function() {
-        if (!decided && !badKey) decide("auto");
-      }, 2500);
+        if (!decided && !badKey) goTV(-1, "", "picked");
+      }, 4e3);
     };
     ws.onmessage = function(e) {
       if (typeof e.data !== "string") {
@@ -100,7 +103,8 @@
         return;
       }
       if (m.type === "run" && typeof m.fast === "number") FAST_FPS = m.fast;
-      if (m.type === "run" && !decided) decide(m.run, m.why);
+      if (m.type === "run" && !decided && m.stream === false) goTV(-1, "", "picked");
+      else if (m.type === "run" && !decided) decide(m.run, m.why);
       else if (m.type === "rtc") onRtc(m);
     };
     ws.onclose = function() {
@@ -112,6 +116,10 @@
   }
   function decide(run, why) {
     decided = true;
+    if (!desktop) {
+      useStream(-1, "", "picked");
+      return;
+    }
     why = why === "remembered" ? "remembered" : "picked";
     if (run === "tv") {
       goTV(-1, "", why);
@@ -128,9 +136,10 @@
     });
   }
   function goTV(fps, renderer, why) {
+    decided = true;
     mode = "tv";
     report({ type: "speed", fps, renderer, mode: "tv", why, screen: devId });
-    say("This screen is fast. Starting the game…");
+    say(desktop ? "This computer is fast. Starting the game…" : "Starting the game…");
     setTimeout(function() {
       location.replace(gameURL());
     }, 300);

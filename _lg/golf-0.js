@@ -15,7 +15,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import {
@@ -2072,7 +2072,11 @@ import "./chunk-NWIHTO7D.js";
     if (balls === 3 && ballIdx === 1) return "DOUBLE+MOVING";
     return "";
   }
+  let PGOLF = null;
   function startGame(n) {
+    PGOLF = BP.party && BP.party.active ? BP.party.own() : null;
+    if (PGOLF && PGOLF.length > 1) n = Math.min(PGOLF.length, PCOL.length);
+    else PGOLF = null;
     audio();
     if (AC && AC.state === "suspended") AC.resume();
     try {
@@ -2086,7 +2090,7 @@ import "./chunk-NWIHTO7D.js";
     G.shots = [];
     G.top = null;
     G.saved = false;
-    G.players = Array.from({ length: n }, (_, i) => ({ name: "PLAYER " + (i + 1), col: PCOL[i], score: 0, results: [], missStreak: 0 }));
+    G.players = Array.from({ length: n }, (_, i) => ({ name: PGOLF ? PGOLF[i].name : "PLAYER " + (i + 1), col: PCOL[i], score: 0, results: [], missStreak: 0 }));
     $("title").classList.add("hide");
     $("end").classList.add("hide");
     $("board").classList.remove("hide");
@@ -2112,6 +2116,16 @@ import "./chunk-NWIHTO7D.js";
     G.timeScale = 1;
     G.shotClock = SHOT_CLOCK;
     renderBoard();
+    if (PGOLF && !first) {
+      const prev = (G.cur + G.nPlayers - 1) % G.nPlayers, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const head = '<div class="pk">BALL '.concat(G.ball + 1, " OF ").concat(G.balls, '</div><div class="pl">').concat(G.players.map((Q, i) => '<div class="pp'.concat(i === G.cur ? " cur" : "", '"><i style="background:').concat(Q.col, '"></i>').concat(esc(Q.name), " <b>").concat(Q.score, "</b></div>")).join(""), "</div>");
+      setState("partyswap");
+      BP.party.handoff(prev, G.cur, head, () => {
+        setState("address");
+        announce();
+      });
+      return;
+    }
     if (G.nPlayers > 1 || first) {
       setState("stepup");
       stepupShow(P);
@@ -2153,7 +2167,7 @@ import "./chunk-NWIHTO7D.js";
   function renderBoard() {
     const P = G.players[G.cur];
     if (!P) return;
-    $("board").innerHTML = '<span class="lbl" style="'.concat(G.nPlayers > 1 ? "color:" + P.col : "", '">').concat(G.nPlayers > 1 ? "PLAYER " + (G.cur + 1) : "SCORE", "</span><b>").concat(P.score, "</b>");
+    $("board").innerHTML = '<span class="lbl" style="'.concat(G.nPlayers > 1 ? "color:" + P.col : "", '">').concat(G.nPlayers > 1 ? PGOLF ? P.name : "PLAYER " + (G.cur + 1) : "SCORE", "</span><b>").concat(P.score, "</b>");
     $("ballTag").innerHTML = '<span class="lbl">BALL</span><b>'.concat(Math.min(G.ball + 1, G.balls), '</b><span class="lbl">OF ').concat(G.balls, "</span>");
     const e = G.event, w = G.wind;
     G.score = G.players.reduce((m, P2) => Math.max(m, P2.score), 0);
@@ -2868,6 +2882,10 @@ import "./chunk-NWIHTO7D.js";
     $("endRow").innerHTML = G.nPlayers > 1 ? ranked.map((P) => '<span style="color:'.concat(P.col, '">P').concat(P.i + 1, " &nbsp;").concat(P.score, "</span>")).join("") : "";
     $("end").classList.remove("hide");
     sfx.cheer(1.2);
+    if (PGOLF) {
+      BP.party.finish(G.players.map((P) => P.score));
+      PGOLF = null;
+    }
   }
   G.lastActive = { sec: 0, kcal: 0 };
   setInterval(() => {
@@ -3027,7 +3045,7 @@ import "./chunk-NWIHTO7D.js";
     return T;
   }
   function powerRect() {
-    const Wc = innerWidth, Hc = innerHeight, vm = Math.min(Wc, Hc) / 100, w = Math.max(58, 8 * vm), h = Math.max(170, 36 * vm), m = Math.max(12, 2.4 * vm);
+    const Wc = innerWidth, Hc = innerHeight, vm = Math.min(Wc, Hc) / 100, tv = !!window.BP_TV, w = Math.max(58, (tv ? 15 : 8) * vm), h = Math.max(170, (tv ? 40 : 36) * vm), m = Math.max(12, 2.4 * vm);
     let x = Wc - m - w, y = Math.max((G.topBottom || 0) + m, Hc * 0.5 - h / 2);
     const cam2 = document.getElementById("bp-cam");
     if (cam2 && cam2.offsetParent !== null) {
@@ -3038,7 +3056,7 @@ import "./chunk-NWIHTO7D.js";
   }
   window.__golfPower = () => powerRect();
   function drawPower(U, v) {
-    const r = powerRect(), x = r.x * PR, y = r.y * PR, w = r.w * PR, h = r.h * PR, fs = Math.max(11 * PR, 1.7 * U);
+    const r = powerRect(), x = r.x * PR, y = r.y * PR, w = r.w * PR, h = r.h * PR, fs = BodyMovin.tvFont(Math.max(11 * PR, 1.7 * U), "body", PR);
     ctx.save();
     ctx.fillStyle = "rgba(10,12,24,.55)";
     ctx.strokeStyle = "rgba(255,255,255,.18)";
@@ -3103,7 +3121,7 @@ import "./chunk-NWIHTO7D.js";
   function drawHud(now, rdt) {
     const W = hud.width, H = hud.height, U = Math.min(W, H) / 100;
     ctx.clearRect(0, 0, W, H);
-    const font = (w, s) => "".concat(w, " ").concat(s * U, "px -apple-system, system-ui, sans-serif");
+    const font = (w, s) => BodyMovin.font(w, s * U, "body", PR, "-apple-system, system-ui, sans-serif");
     const S = G.swing;
     placeTop();
     hudR = [];
@@ -3228,7 +3246,7 @@ import "./chunk-NWIHTO7D.js";
       else msg = BP.mouse || !BP.live ? "Drag down, then fling up to swing" : S.phase === "idle" ? !HP.seen ? "Step into view" : "Get set: hands together, low, and hold still a moment" : S.phase === "address" ? "Swing back: a bigger backswing hits it farther" : S.phase === "back" ? "…now down and through, fast!" : "";
     }
     if (msg) {
-      const fs = Math.max(15 * PR, 3.1 * U);
+      const fs = BodyMovin.tvFont(Math.max(15 * PR, 3.1 * U), "body", PR);
       ctx.font = "700 ".concat(fs, "px -apple-system, system-ui, sans-serif");
       const pw = Math.min(W - 4 * U, ctx.measureText(msg).width + fs * 2.4), ph = fs * 2.5;
       const p = window.BPUI ? BPUI.bottom(pw / PR, ph / PR) : { x: (W - pw) / 2 / PR, y: (H - ph) / PR - 12 }, px = p.x * PR, py = p.y * PR;

@@ -20,7 +20,11 @@
      phone's ws://). Same messages as the phone's view.html:
        TV -> phone  {"type":"rtc","want":true} / {"type":"rtc","answer":sdp} / {"type":"rtc","cand":..,"mid":..,"idx":..}
        phone -> TV  {"type":"rtc","offer":sdp} / {"type":"rtc","cand":..} / {"type":"rtc","restart":true}
-       TV -> phone  {"type":"speed","mode":"phone"|"tv",...}  "tv" = no video came: this page runs the game itself
+       TV -> phone  {"type":"speed","mode":"phone"|"tv",...}  "tv" = the last resort below: this page runs the game
+     11/16: stream mode is the only mode the phone app asks for. No video (or a frozen one, 3 failed connections, a
+     rejected offer) first says so on screen and asks the phone again; only after 3 such rounds, or on a Chromecast
+     without WebRTC, does this page run the game itself (the phone then sends body frames). A plain {"room"} (no
+     "stream") still opens the game here, only for phone apps from before 11/16.
      WHY AN IFRAME: the game moves between pages (home -> bowling.html -> home); if this document navigated away the
      Cast SDK and the sender channel would go with it. Frames go into the iframe with postMessage (body.js CAST FEED). -->
 <style>
@@ -103,11 +107,11 @@
     toPhoneStream({ type: 'speed', mode: 'phone', why: 'picked', fps: -1, screen: 'chromecast' });
     want(); armFallback();
   }
-  // no video in 12 s (or 3 failed connections in a row): this page runs the game itself, the phone sends body frames
+  // no video in 12 s (or a frozen one, or 3 failed connections in a row): say so and ask the phone again
   function armFallback() {
     clearTimeout(fallbackTimer);
     var has = 'webkitDecodedFrameCount' in video, seen = has ? video.webkitDecodedFrameCount : 0;   // frozen video counts as none
-    fallbackTimer = setTimeout(function () { if (!gotVideo || (has && video.webkitDecodedFrameCount === seen)) { note('no video in 12 s'); runHere(); } }, 12000);
+    fallbackTimer = setTimeout(function () { if (!gotVideo || (has && video.webkitDecodedFrameCount === seen)) { note('no video in 12 s'); retry(); } }, 12000);
   }
   function leaveStream() {
     clearTimeout(fallbackTimer);
@@ -117,6 +121,23 @@
     document.body.classList.remove('video');
   }
   function want() { if (streaming) toPhoneStream({ type: 'rtc', want: true }); }
+  // the picture didn't come: keep the phone's video as the only way, show why, ask again in a few seconds
+  function stuck(text) {
+    if (!streaming) return;
+    clearTimeout(fallbackTimer);
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+    gotVideo = false; st.via = 'waiting';
+    document.body.classList.remove('video');
+    document.getElementById('msg').textContent = text;
+  }
+  var rounds = 0;                                         // retry rounds without a picture (a picture resets it)
+  function retry() {
+    if (++rounds > 3) { note('no video after 3 rounds: game here'); runHere(); return; }   // last resort
+    stuck('Waiting for the picture from your phone… keep Body Movin\' open on the same Wi-Fi');
+    rtcFails = 0;
+    setTimeout(function () { if (streaming && !pc) { want(); armFallback(); } }, 3000);
+  }
+  // LAST RESORT (no WebRTC, or 3 rounds without a picture): this page runs the game, the phone sends body frames
   function runHere() {
     if (!streaming) return;
     clearTimeout(fallbackTimer);
@@ -129,7 +150,7 @@
   }
   function onRtc(m) {
     if (!streaming) return;
-    if (m.nortc) { note('phone: no webrtc'); runHere(); return; }
+    if (m.nortc) { note('phone: no webrtc'); retry(); return; }
     if (m.restart) { want(); armFallback(); return; }
     if (m.offer) {
       if (pc) { try { pc.close(); } catch (e) {} }
@@ -149,7 +170,7 @@
         if (my.connectionState === 'connected') rtcFails = 0;
         if (my.connectionState === 'failed') {
           my.close(); pc = null; rtcFails++;
-          if (rtcFails >= 3) { note('webrtc failed 3 times'); runHere(); } else { setTimeout(want, 800); armFallback(); }
+          if (rtcFails >= 3) { note('webrtc failed 3 times'); retry(); } else { setTimeout(want, 800); armFallback(); }
         }
       };
       my.setRemoteDescription({ type: 'offer', sdp: m.offer }).then(function () {
@@ -159,7 +180,7 @@
         })
         .then(function (a) { return my.setLocalDescription(a); })
         .then(function () { if (pc === my) toPhoneStream({ type: 'rtc', answer: my.localDescription.sdp }); })
-        .catch(function (err) { if (pc !== my) return; note('sdp error ' + String(err)); toPhoneStream({ type: 'rtc', error: String(err) }); runHere(); });
+        .catch(function (err) { if (pc !== my) return; note('sdp error ' + String(err)); toPhoneStream({ type: 'rtc', error: String(err) }); retry(); });
     } else if (m.cand) {
       var ci = { candidate: m.cand, sdpMid: m.mid, sdpMLineIndex: m.idx };
       if (pc && pc.remoteDescription) pc.addIceCandidate(ci).catch(function () {}); else if (early.length < 50) early.push(ci);
@@ -168,7 +189,7 @@
   video.addEventListener('playing', function () {
     if (!streaming) return;
     if (!gotVideo) note('video playing ' + video.videoWidth + 'x' + video.videoHeight);
-    gotVideo = true; clearTimeout(fallbackTimer); st.via = 'video';
+    gotVideo = true; rounds = 0; clearTimeout(fallbackTimer); st.via = 'video';
     document.body.classList.add('video');
   });
 

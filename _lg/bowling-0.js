@@ -20,7 +20,7 @@ import {
   pbr,
   render,
   setup
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import {
@@ -1281,7 +1281,8 @@ import "./chunk-NWIHTO7D.js";
       if (f.cum !== null) last = f.cum;
     });
     G.score = last;
-    $("board").innerHTML = '<span class="lbl">FRAME</span><b>'.concat(Math.min(10, G.frame + 1), '</b><span class="sep"></span><span class="lbl">SCORE</span><b class="sc">').concat(last, "</b>");
+    const who = PT ? '<span class="lbl" style="color:'.concat(PT.players[PT.cur].col, '">').concat(PT.players[PT.cur].name, '</span><span class="sep"></span>') : "";
+    $("board").innerHTML = "".concat(who, '<span class="lbl">FRAME</span><b>').concat(Math.min(10, G.frame + 1), '</b><span class="sep"></span><span class="lbl">SCORE</span><b class="sc">').concat(last, "</b>");
   }
   function banner(big, small, cls = "") {
     const b = $("banner");
@@ -1306,7 +1307,74 @@ import "./chunk-NWIHTO7D.js";
     }
     return seen.size < up.length;
   }
+  let PT = null;
+  const PT_KEYS = ["frame", "ballN", "rolls", "strikes", "spares", "gutters", "gutterRun", "streak", "ended", "bumpers", "score"];
+  const ptSave = (i) => {
+    PT.players[i].st = Object.fromEntries(PT_KEYS.map((k) => [k, Array.isArray(G[k]) ? G[k].slice() : G[k]]));
+  };
+  const ptLoad = (i) => {
+    const st = PT.players[i].st;
+    for (const k of PT_KEYS) G[k] = Array.isArray(st[k]) ? st[k].slice() : st[k];
+    PT.cur = i;
+  };
+  function ptBoard() {
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const cell = "padding:.35vmin .7vmin;border:1px solid #ffffff2a;text-align:center;min-width:4.2vmin";
+    const rows = PT.players.map((P, i) => {
+      const t = scoreTable(P.st.rolls);
+      let tot = 0;
+      t.forEach((f) => {
+        if (f.cum !== null) tot = f.cum;
+      });
+      return "<tr".concat(i === PT.cur ? ' style="background:#ffffff12"' : "", '><td style="').concat(cell, ";text-align:left;font-weight:900;color:").concat(P.col, ';white-space:nowrap">').concat(esc(P.name), "</td>") + t.map((f) => {
+        var _a;
+        return '<td style="'.concat(cell, '"><div style="font-size:1.9vmin;opacity:.85;letter-spacing:.2vmin">').concat(f.marks.join(" ") || "&nbsp;", '</div><div style="font-weight:800">').concat((_a = f.cum) != null ? _a : "&nbsp;", "</div></td>");
+      }).join("") + '<td style="'.concat(cell, ';font-weight:900;color:#ffd36b;font-size:3.4vmin">').concat(tot, "</td></tr>");
+    }).join("");
+    const head = "<tr><td></td>".concat(Array.from({ length: 10 }, (_, f) => '<td style="'.concat(cell, ';opacity:.7">').concat(f + 1, "</td>")).join(""), '<td style="').concat(cell, ';opacity:.7">TOTAL</td></tr>');
+    return '<table style="border-collapse:collapse;font-size:max(14px,2.6vmin);color:#fff;margin:0 auto">'.concat(head).concat(rows, "</table>");
+  }
+  function ptTotal(i) {
+    let tot = 0;
+    scoreTable(PT.players[i].st.rolls).forEach((f) => {
+      if (f.cum !== null) tot = f.cum;
+    });
+    return tot;
+  }
+  function ptNext() {
+    G.turnOver = false;
+    ptSave(PT.cur);
+    const n = PT.players.length;
+    let j = -1;
+    for (let k = 1; k <= n; k++) {
+      const c = (PT.cur + k) % n;
+      if (!PT.players[c].st.ended) {
+        j = c;
+        break;
+      }
+    }
+    if (j < 0) {
+      endGame();
+      BP.party.finish(PT.players.map((_, i) => ptTotal(i)));
+      return;
+    }
+    const prev = PT.cur;
+    G.state = "swap";
+    phaseT = 0;
+    BP.party.handoff(prev, j, ptBoard(), () => {
+      ptLoad(j);
+      resetAll = true;
+      renderBoard();
+      G.state = "result";
+      phaseT = 99;
+    });
+  }
   function newGame() {
+    PT = null;
+    if (BP.party && BP.party.active) {
+      const pl = BP.party.own();
+      if (pl && pl.length > 1) PT = { players: pl.map((p) => ({ ...p, st: null })), cur: 0 };
+    }
     G.frame = 0;
     G.ballN = 0;
     G.rolls = [];
@@ -1326,6 +1394,7 @@ import "./chunk-NWIHTO7D.js";
       BP.music("bowling");
     } catch (e) {
     }
+    if (PT) PT.players.forEach((_, i) => ptSave(i));
     $("title").classList.add("hide");
     $("end").classList.add("hide");
     renderBoard();
@@ -1479,6 +1548,7 @@ import "./chunk-NWIHTO7D.js";
       G.frame++;
       G.ballN = 0;
     }
+    if (PT && (next === "frame" || over)) G.turnOver = true;
     resetAll = next !== "keep";
     if (over) {
       G.ended = true;
@@ -1902,7 +1972,7 @@ import "./chunk-NWIHTO7D.js";
       steer = true;
     }
     if (txt) {
-      const fs = Math.max(15, s * 0.032);
+      const fs = BodyMovin.tvFont(Math.max(15, s * 0.032), "body", 1);
       ctx.font = "700 ".concat(fs, "px -apple-system, system-ui, sans-serif");
       const tw = ctx.measureText(txt).width, icon = steer ? fs * 4.2 : fs * 1.6, ph = fs * 2.5, pw = Math.min(W - s * 0.04, tw + icon + fs * 2.4), B0 = window.BPUI ? BPUI.bottom(pw, ph) : { x: W / 2 - pw / 2, y: H - ph - Math.max(10, s * 0.03) }, px = B0.x, py = B0.y;
       roundRect(px, py, pw, ph, ph / 2);
@@ -2352,7 +2422,8 @@ import "./chunk-NWIHTO7D.js";
       if (asleep && phaseT > (firstImpact ? 1.2 : 0.6) || phaseT > 4.5) finishRoll();
     } else if (G.state === "result") {
       if (phaseT > 1.9 / FAST) {
-        if (G.ended) endGame();
+        if (PT && G.turnOver) ptNext();
+        else if (G.ended) endGame();
         else {
           G.state = "sweep";
           phaseT = 0;

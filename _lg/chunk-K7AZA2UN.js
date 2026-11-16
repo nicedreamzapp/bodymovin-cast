@@ -32,6 +32,8 @@ import {
   LinearFilter,
   LinearSRGBColorSpace,
   LinearToneMapping,
+  MathUtils,
+  Matrix3,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -44,6 +46,7 @@ import {
   OneFactor,
   PCFSoftShadowMap,
   PerspectiveCamera,
+  PlaneGeometry,
   RGBAFormat,
   RawShaderMaterial,
   ReinhardToneMapping,
@@ -1990,7 +1993,7 @@ var ASSETS = new URL("./assets/", new URL("realism.js", location.href).href).hre
 var R = null;
 var state = () => R;
 var tv = typeof window !== "undefined" && !!window.BP_TV;
-var TV_PX = 960 * 540;
+var TV_PX = 1280 * 720;
 function setup(canvas, { fov = 50, near = 0.05, far = 400, tier } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: tv, powerPreference: "high-performance" });
   renderer.outputColorSpace = SRGBColorSpace;
@@ -2010,6 +2013,7 @@ function setup(canvas, { fov = 50, near = 0.05, far = 400, tier } = {}) {
   R.onTier = (fn) => {
     R.tierFns.push(fn);
   };
+  if (tv) tvLights(scene, camera);
   buildComposer();
   const resize = () => {
     let px = quality.tier === 2 ? Math.min(2, devicePixelRatio) : quality.tier === 1 ? Math.min(1.5, devicePixelRatio) : 1;
@@ -2190,7 +2194,10 @@ async function environment(scene, renderer, name, opts = {}) {
   scene.environment = tex;
   scene.environmentIntensity = intensity;
   scene.environmentRotation = new Euler(0, rotation, 0);
-  if (background) {
+  if (background && R && R.tv && (exact || blur === 0 && trueColor !== false) && await tvFlatSky(scene, renderer, name, opts)) {
+    scene.background = null;
+    scene.backgroundBlurriness = 0;
+  } else if (background) {
     const bgRes = photoRes();
     const bgLoad = (r) => new TextureLoader().loadAsync("".concat(ASSETS, "backdrops/").concat(name, "_").concat(r, ".jpg"));
     const bg = await bgLoad(bgRes).catch(() => bgRes === "4k" ? null : bgLoad("4k")).catch(() => null);
@@ -2240,6 +2247,157 @@ async function environment(scene, renderer, name, opts = {}) {
     scene.backgroundRotation = new Euler(0, skyRotation != null ? skyRotation : rotation, 0);
   }
   return tex;
+}
+var PAGE = typeof location !== "undefined" && location.pathname.split("/").pop().replace(/\.html$/, "") || "index";
+var FLAT_VS = "precision highp float; attribute vec3 position; varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+var FLAT_FS = "precision highp float; uniform sampler2D map; uniform mat3 uView; uniform vec2 uTan; uniform vec2 uCapTan; uniform vec3 uColor; uniform float uBgI; varying vec2 vP;\n  void main() { vec3 c = uView * vec3(vP * uTan, -1.0); if (c.z > -1e-4) discard;\n    vec2 uv = 0.5 + 0.5 * (c.xy / -c.z) / uCapTan; if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;\n    gl_FragColor = vec4(texture2D(map, uv).rgb * uColor * uBgI, 0.0); }";
+var _m3 = new Matrix3();
+var _v3 = new Vector3();
+async function tvFlatSky(scene, renderer, name, opts) {
+  var _a, _b;
+  const stem = "".concat(ASSETS, "backdrops/tv/").concat(PAGE, "__").concat(name);
+  let meta, tex;
+  try {
+    const r = await fetch(stem + ".json");
+    if (!r.ok) return false;
+    meta = await r.json();
+    tex = await new TextureLoader().loadAsync(stem + ".jpg");
+  } catch (_) {
+    return false;
+  }
+  tex.colorSpace = SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = LinearFilter;
+  const cap = new Matrix3().fromArray(meta.rot).transpose();
+  const color = new Color(1, 1, 1);
+  const mat = new RawShaderMaterial({
+    vertexShader: FLAT_VS,
+    fragmentShader: FLAT_FS,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { map: { value: tex }, uView: { value: new Matrix3() }, uTan: { value: new Vector2(1, 1) }, uCapTan: { value: new Vector2(...meta.tan) }, uColor: { value: color }, uBgI: { value: 1 } },
+    // the same "photo: alpha 0" write as the sphere, so the true-colour output and the TV fast mask path treat it the same
+    blending: CustomBlending,
+    blendEquation: AddEquation,
+    blendSrc: OneFactor,
+    blendDst: ZeroFactor,
+    blendEquationAlpha: AddEquation,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: ZeroFactor
+  });
+  mat.color = color;
+  mat.map = tex;
+  const flat = new Mesh(new PlaneGeometry(2, 2), mat);
+  flat.name = "photoSky";
+  flat.renderOrder = -1e3;
+  flat.frustumCulled = false;
+  flat.userData.trueColor = true;
+  flat.userData.tvFlat = meta;
+  const U = mat.uniforms;
+  flat.userData.aim = (cam) => {
+    cam.updateMatrixWorld();
+    _m3.setFromMatrix4(cam.matrixWorld);
+    const e = _m3.elements;
+    for (let i = 0; i < 3; i++) {
+      _v3.set(e[i * 3], e[i * 3 + 1], e[i * 3 + 2]).normalize();
+      e[i * 3] = _v3.x;
+      e[i * 3 + 1] = _v3.y;
+      e[i * 3 + 2] = _v3.z;
+    }
+    U.uView.value.multiplyMatrices(cap, _m3);
+    const ty = Math.tan(MathUtils.degToRad(cam.fov || 50) / 2) / (cam.zoom || 1);
+    U.uTan.value.set(ty * (cam.aspect || 16 / 9), ty);
+    let out = false;
+    const V = U.uView.value;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      _v3.set(sx * U.uTan.value.x, sy * U.uTan.value.y, -1).applyMatrix3(V);
+      if (_v3.z > -1e-4 || Math.abs(_v3.x / -_v3.z) > meta.tan[0] || Math.abs(_v3.y / -_v3.z) > meta.tan[1]) out = true;
+    }
+    return out;
+  };
+  flat.onBeforeRender = (r, s) => {
+    var _a2;
+    U.uBgI.value = (_a2 = s.backgroundIntensity) != null ? _a2 : 1;
+  };
+  const rot = (_b = (_a = opts.skyRotation) != null ? _a : opts.rotation) != null ? _b : 0;
+  flat.userData.needSphere = () => {
+    if (flat.userData.sphere !== void 0) return;
+    flat.userData.sphere = null;
+    new TextureLoader().loadAsync("".concat(ASSETS, "backdrops/").concat(name, "_2k.jpg")).then((bg) => {
+      bg.colorSpace = SRGBColorSpace;
+      bg.anisotropy = 4;
+      const sm = new MeshBasicMaterial({
+        map: bg,
+        side: BackSide,
+        toneMapped: false,
+        depthWrite: false,
+        depthTest: false,
+        fog: false,
+        blending: CustomBlending,
+        blendEquation: AddEquation,
+        blendSrc: OneFactor,
+        blendDst: ZeroFactor,
+        blendEquationAlpha: AddEquation,
+        blendSrcAlpha: ZeroFactor,
+        blendDstAlpha: ZeroFactor
+      });
+      sm.color = color;
+      const skyR = Math.min(500, R.camera.far * 0.9), sp = new Mesh(new SphereGeometry(skyR, 64, 32), sm);
+      sp.scale.x = -1;
+      sp.rotation.y = rot + Math.PI;
+      sp.renderOrder = -1001;
+      sp.frustumCulled = false;
+      const bgI = { value: 1 };
+      sm.onBeforeCompile = (sh) => {
+        sh.uniforms.uBgI = bgI;
+        sh.fragmentShader = "uniform float uBgI;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight *= uBgI;\n#include <opaque_fragment>");
+      };
+      sp.onBeforeRender = (r, s, cam) => {
+        var _a2;
+        sp.position.setFromMatrixPosition(cam.matrixWorld);
+        sp.updateMatrixWorld();
+        bgI.value = (_a2 = s.backgroundIntensity) != null ? _a2 : 1;
+      };
+      sp.visible = false;
+      flat.add(sp);
+      flat.userData.sphere = sp;
+    }).catch(() => {
+    });
+  };
+  if (R.sky && R.sky.parent) R.sky.parent.remove(R.sky);
+  scene.add(flat);
+  R.sky = flat;
+  R.env.bgRes = "tv";
+  return true;
+}
+function tvFrame() {
+  const sky = R.sky, cam = R.camera;
+  if (sky && sky.userData.tvFlat && sky.parent) {
+    const out = sky.userData.aim(cam);
+    if (out) sky.userData.needSphere();
+    if (sky.userData.sphere) sky.userData.sphere.visible = out;
+  }
+  const L = R.tvLights;
+  if (L) {
+    cam.updateMatrixWorld();
+    const m = cam.matrixWorld.elements, px = m[12], py = m[13], pz = m[14];
+    const f = [-m[8], -m[9], -m[10]], u = [m[4], m[5], m[6]], rt = [m[0], m[1], m[2]];
+    const at = (a, b, c) => [px + f[0] * a + u[0] * b + rt[0] * c, py + f[1] * a + u[1] * b + rt[1] * c, pz + f[2] * a + u[2] * b + rt[2] * c];
+    L.key.target.position.set(...at(4, 0, 0));
+    L.rim.target.position.set(...at(4, 0, 0));
+    L.key.position.set(...at(1, 3, -2.5));
+    L.rim.position.set(...at(8, 3.5, 1.5));
+    L.key.target.updateMatrixWorld();
+    L.rim.target.updateMatrixWorld();
+  }
+}
+function tvLights(scene) {
+  const key = new DirectionalLight(16773602, 0.55), rim = new DirectionalLight(14083839, 0.9);
+  key.castShadow = rim.castShadow = false;
+  key.name = "tvKey";
+  rim.name = "tvRim";
+  scene.add(key, key.target, rim, rim.target);
+  R.tvLights = { key, rim };
 }
 var texLoader = new TextureLoader();
 var pbrSize = (kind) => !R || R.quality.tier >= 2 ? "2k" : R.quality.tier === 1 ? "1k" : R.tv && kind === "Diffuse" ? "1k" : "512";
@@ -2354,7 +2512,7 @@ function retier() {
       });
     }
     const sky = R.sky, want = photoRes();
-    if (E.bgRes && E.bgRes !== want && (sky && sky.parent || E.scene.background && E.scene.background.isTexture && E.scene.background !== E.tex)) {
+    if (!(sky && sky.userData.tvFlat) && E.bgRes && E.bgRes !== want && (sky && sky.parent || E.scene.background && E.scene.background.isTexture && E.scene.background !== E.tex)) {
       new TextureLoader().loadAsync("".concat(ASSETS, "backdrops/").concat(E.name, "_").concat(want, ".jpg")).then((bg) => {
         bg.colorSpace = SRGBColorSpace;
         E.bgRes = want;
@@ -2386,6 +2544,7 @@ function retier() {
 function render(dt = 1 / 60) {
   var _a;
   const { camera, composer, quality } = R;
+  if (R.tv) tvFrame();
   if (R.shakeAmt > 1e-3) {
     R.basePos.copy(camera.position);
     camera.position.x += (Math.random() - 0.5) * R.shakeAmt * 0.1;

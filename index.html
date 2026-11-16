@@ -11,7 +11,13 @@
   /* (10/31 playtest: 471 px wide on a 440 px phone, the DAY STREAK tile cut off; 1084 on a 1049 window) the phone-link card
      with its QR and text made the header wider than the screen and the one-column grid stretched with it. The column is
      now the screen width, the header wraps the stats under the card when it must, and the card's text can shrink. */
-  #wrap { position: absolute; top:0;right:0;bottom:0;left:0; padding: calc(var(--u) * 2.4) calc(var(--u) * 3); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: calc(var(--u) * 1.6); }
+  #wrap { position: absolute; top:0;right:0;bottom:0;left:0; padding: calc(var(--u) * 2.4) calc(var(--u) * 3); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 1.6); }
+  #rowlbl { font-size: calc(var(--u) * 1.5); letter-spacing: .14em; color: #ffffffb0; margin-bottom: calc(var(--u) * -.6); }
+  #rowlbl b { color: #ffd36b; font-weight: 900; letter-spacing: .3em; }
+  .tile.ptile { justify-content: center; border: 2px solid #ffd36b; }
+  .tile.ptile .ar { font-size: calc(var(--u) * 5.5); line-height: 1; z-index: 1; }
+  html.bp-partyon .tile.ptile { box-shadow: 0 0 calc(var(--u) * 2.4) #ffd36b66; }
+  html.bp-phone #rowlbl { display: none; }
   header { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 1.4) calc(var(--u) * 1.8); min-width: 0; }
   h1 { margin: 0; font-weight: 200; letter-spacing: .3em; font-size: calc(var(--u) * 3.0); white-space: nowrap; }
   h1 b { font-weight: 800; background: linear-gradient(90deg, #ff7ad9, #66e0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -140,6 +146,7 @@
       <div class="stat"><b id="sStreak">0</b><span>DAY STREAK</span></div>
     </div>
   </header>
+  <div id="rowlbl"></div>
   <div id="grid"></div>
 </div>
 <div id="setup"><div class="sc">
@@ -264,9 +271,14 @@
 </script>
 <script src="qrcode.js"></script>
 <script>const GAMES = [
-  { f: "bowling.html", id: "bowling", ic: "🎳", nm: "Strike Lanes", ds: "Swing your arm, roll a strike", tag: "SPORTS", c: ["#3a1c71", "#d76d77"] },
-  { f: "pingpong.html", id: "pingpong", ic: "🏓", nm: "Table Tennis", ds: "Rally against a real opponent", tag: "SPORTS", c: ["#0f3a78", "#1d6fb8"] },
-  { f: "golf.html", id: "golf", ic: "⛳", nm: "Top Drive", ds: "Target golf party at sunset", tag: "SPORTS", c: ["#3a2a0a", "#f2994a"] },
+  // PARTY ROW (11/16, the family hook): the six strongest games for a room of people come first, on their own row with
+  // PARTY MODE (take turns, scores per name, a winner); every other game is under MORE GAMES. Nothing removed.
+  { party: 1, f: "bowling.html", id: "bowling", ic: "🎳", nm: "Strike Lanes", ds: "Swing your arm, roll a strike", tag: "SPORTS", c: ["#3a1c71", "#d76d77"] },
+  { party: 1, f: "pingpong.html", id: "pingpong", ic: "🏓", nm: "Table Tennis", ds: "Rally against a real opponent", tag: "SPORTS", c: ["#0f3a78", "#1d6fb8"] },
+  { party: 1, f: "golf.html", id: "golf", ic: "⛳", nm: "Top Drive", ds: "Target golf party at sunset", tag: "SPORTS", c: ["#3a2a0a", "#f2994a"] },
+  { party: 1, f: "fruit.html", id: "fruit", ic: "🍉", nm: "Fruit Slash", ds: "Slice fruit, dodge bombs", tag: "ARCADE", c: ["#145a32", "#e74c3c"] },
+  { party: 1, f: "moles.html", id: "moles", ic: "🔨", nm: "Whack-a-Mole", ds: "Bonk them all, spare the bunny", tag: "ARCADE", c: ["#4a2c0a", "#8bc34a"] },
+  { party: 1, f: "balloon.html", id: "balloon", ic: "🎈", nm: "Balloon Keep-Up", ds: "Never let them touch the floor", tag: "KIDS", c: ["#0e4d64", "#f06292"] },
   { f: "extreme.html", id: "extreme", ic: "🏂", nm: "Summit Send", ds: "Carve, launch, spin, land it", tag: "EXTREME", c: ["#0d3b66", "#9fd3ff"] },
   { f: "track.html", id: "track", ic: "🏃", nm: "Track & Field", ds: "Sprint, hurdles, jump, javelin", tag: "SPORTS", c: ["#7a2e0e", "#e0702c"] },
   { f: "keeper.html", id: "keeper", ic: "🧤", nm: "Goalkeeper", ds: "Dive and block the shots", tag: "SPORTS", c: ["#0c4f2e", "#27a35b"] },
@@ -277,19 +289,39 @@
   { f: "starjumps.html", id: "starjumps", ic: "⭐", nm: "Star Jumps Coach", ds: "A 90-second HIIT circuit", tag: "FITNESS", c: ["#5a3d00", "#f0b429"] },
   { f: "walls.html", id: "walls", ic: "🧱", nm: "Wall Dodge", ds: "Squat, jump and lean through", tag: "FITNESS", c: ["#1b1b4f", "#5a5ae6"] },
   { f: "runner.html", id: "runner", ic: "🌌", nm: "Sky Runner", ds: "Run, jump and duck the sky path", tag: "FITNESS", c: ["#0b2a4a", "#3a8dde"] },
-  { f: "fruit.html", id: "fruit", ic: "🍉", nm: "Fruit Slash", ds: "Slice fruit, dodge bombs", tag: "ARCADE", c: ["#145a32", "#e74c3c"] },
-  { f: "moles.html", id: "moles", ic: "🔨", nm: "Whack-a-Mole", ds: "Bonk them all, spare the bunny", tag: "ARCADE", c: ["#4a2c0a", "#8bc34a"] },
   { f: "breaker.html", id: "breaker", ic: "🧨", nm: "Body Breaker", ds: "Your body is the paddle", tag: "ARCADE", c: ["#2b0a3d", "#ff3cac"] },
   { f: "climber.html", id: "climber", ic: "🦍", nm: "Girder King", ds: "Jog, jump and climb to the top", tag: "ARCADE", c: ["#1a0505", "#e5413a"] },
   { f: "airband.html", id: "airband", ic: "🎸", nm: "Air Band Live", ds: "Rock the arena with your body", tag: "MUSIC", c: ["#2a0a3a", "#ff3c6e"] },
   { f: "posematch.html", id: "posematch", ic: "💃", nm: "Pose Party", ds: "Strike the pose on the beat", tag: "DANCE", c: ["#4b0f5c", "#c86dd7"] },
-  { f: "balloon.html", id: "balloon", ic: "🎈", nm: "Balloon Keep-Up", ds: "Never let them touch the floor", tag: "KIDS", c: ["#0e4d64", "#f06292"] },
   { f: "bubbles.html", id: "bubbles", ic: "🫧", nm: "Bubble Pop", ds: "Gentle popping music", tag: "KIDS", c: ["#12355b", "#5ec5f5"] },
   { f: "soundbath.html", id: "soundbath", ic: "🔔", nm: "Sound Bath", ds: "Play gongs and bowls with your hands", tag: "CALM", c: ["#3b2412", "#c98a3a"] },
   { f: "painter.html", id: "painter", ic: "🎨", nm: "Sky Painter", ds: "Paint the night sky with light", tag: "CALM", c: ["#0a0f2c", "#6a5cf0"] }
 ];
 const grid = document.getElementById("grid"), tiles = [];
 const keep = new URLSearchParams(location.search).has("demo") ? "?demo=1" : "";
+const partyTile = (() => {
+  const a = document.createElement("a");
+  a.className = "tile ptile";
+  a.href = "#";
+  a.tabIndex = 0;
+  a.style.setProperty("--c1", "#3b145e");
+  a.style.setProperty("--c2", "#ff7ad9");
+  a.innerHTML = '<span class="shine"></span><span class="tag">PARTY</span><span class="pic"></span><span class="ar">🎉</span><span class="nm"></span><span class="ds"></span><span class="fill"></span>';
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    BodyMovin.party.setup(() => paintParty());
+  });
+  grid.appendChild(a);
+  tiles.push({ el: a, g: { id: "party", party: 1 } });
+  return a;
+})();
+function paintParty() {
+  const n = BodyMovin.party.names();
+  partyTile.querySelector(".nm").textContent = n.length ? "PARTY ON" : "PARTY MODE";
+  partyTile.querySelector(".ds").textContent = n.length ? n.slice(0, 3).join(", ") + (n.length > 3 ? " +".concat(n.length - 3) : "") + " · change" : "Take turns, see who wins";
+  document.documentElement.classList.toggle("bp-partyon", !!n.length);
+}
+paintParty();
 for (const g of GAMES) {
   const a = document.createElement("a");
   a.className = "tile";
@@ -407,6 +439,7 @@ function navCell(dir) {
   return a;
 }
 const moreEl = navCell(1), backEl = navCell(-1);
+const rowLbl = document.getElementById("rowlbl");
 grid.insertBefore(backEl, grid.firstChild);
 grid.appendChild(beta);
 let pages = [], page = 0, layoutKey = "";
@@ -419,12 +452,15 @@ function paginate() {
   const cur = pages[page] && pages[page].games[0];
   pages = [];
   let i = 0;
+  const np = tiles.filter((t2) => t2.g.party).length, p1 = { back: false, more: tiles.length > np, games: tiles.slice(0, np), cols, per: np + 1, rows: Math.ceil((np + 1) / cols), label: "PARTY" };
+  pages.push(p1);
+  i = np;
   while (i < tiles.length) {
     const p = pages.length, back = p > 0;
     let n = per - (back ? 1 : 0);
     const more = tiles.length - i > n;
     if (more) n--;
-    pages.push({ back, more, games: tiles.slice(i, i + n), cols, per });
+    pages.push({ back, more, games: tiles.slice(i, i + n), cols, per, rows, label: "MORE GAMES" });
     i += n;
   }
   const pi = cur ? pages.findIndex((p) => p.games.includes(cur)) : 0;
@@ -433,6 +469,8 @@ function paginate() {
 function showPage(p, focus) {
   page = Math.max(0, Math.min(pages.length - 1, p));
   const P = pages[page];
+  grid.style.setProperty("--rows", P.rows);
+  rowLbl.innerHTML = page === 0 ? "<b>PARTY</b> · the best games for a room full of people" : "<b>MORE GAMES</b>";
   for (const t2 of tiles) t2.el.classList.toggle("pg-off", !P.games.includes(t2));
   backEl.classList.toggle("pg-off", !P.back);
   moreEl.classList.toggle("pg-off", !P.more);
@@ -502,7 +540,7 @@ function frame(now) {
     if (f === 1) gotIt.click();
   }
   for (const nv of [moreEl, backEl]) {
-    if (setupUp || nv.classList.contains("pg-off")) {
+    if (setupUp || BodyMovin._partyModal || nv.classList.contains("pg-off")) {
       nv.classList.remove("hot");
       continue;
     }
@@ -535,7 +573,7 @@ function frame(now) {
     }
   }
   for (const tl of tiles) {
-    if (setupUp || !window.BP_PHONEUI && tl.el.classList.contains("pg-off")) {
+    if (setupUp || BodyMovin._partyModal || !window.BP_PHONEUI && tl.el.classList.contains("pg-off")) {
       tl.el.classList.remove("hot");
       tl.el.querySelector(".fill").style.width = "0%";
       continue;
@@ -547,7 +585,10 @@ function frame(now) {
     const fill = BodyMovin.dwell(tl.g.id, over, now, window.BP_PHONEUI ? 1200 : 2e3);
     tl.el.classList.toggle("hot", over);
     tl.el.querySelector(".fill").style.width = "".concat(Math.round(fill * 100), "%");
-    if (fill === 1) location.href = tl.el.href;
+    if (fill === 1) {
+      if (tl.el === partyTile) partyTile.click();
+      else location.href = tl.el.href;
+    }
   }
   BodyMovin.drawHands(hx, W, H, 0.8);
   requestAnimationFrame(frame);

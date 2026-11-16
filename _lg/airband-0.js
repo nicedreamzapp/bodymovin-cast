@@ -7,7 +7,7 @@ import {
   shake,
   state,
   tv
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import {
   mergeGeometries
@@ -2859,7 +2859,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.restore();
   }
   function drawHUD(now, dt) {
-    const W = innerWidth, H = innerHeight, s = Math.min(W, H);
+    const W = innerWidth, H = innerHeight, s = Math.min(W, H), F = (w, px) => BP.font(w, px, "body", 1, "system-ui");
     ctx.setTransform(PR, 0, 0, PR, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const playing = G.state === "play";
@@ -2892,7 +2892,7 @@ import "./chunk-NWIHTO7D.js";
           ctx.stroke();
           ctx.globalAlpha = 1;
           ctx.fillStyle = on ? "#fff" : "rgba(255,255,255,.75)";
-          ctx.font = "900 ".concat(Math.max(14, s * 0.026), "px system-ui");
+          ctx.font = F(900, Math.max(14, s * 0.026));
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(ln.n, x, y);
@@ -2907,7 +2907,7 @@ import "./chunk-NWIHTO7D.js";
         ctx.lineWidth = s * (inS ? 0.012 : 7e-3);
         ctx.stroke();
         ctx.fillStyle = "#fff";
-        ctx.font = "900 ".concat(s * 0.03, "px system-ui");
+        ctx.font = F(900, s * 0.03);
         ctx.textAlign = "center";
         ctx.fillText("STRUM", sx, sy);
         ctx.font = "900 ".concat(s * 0.05, "px system-ui");
@@ -2936,7 +2936,7 @@ import "./chunk-NWIHTO7D.js";
           ctx.stroke();
           ctx.restore();
           ctx.fillStyle = "#fff";
-          ctx.font = "900 ".concat(Math.max(14, s * 0.026), "px system-ui");
+          ctx.font = F(900, Math.max(14, s * 0.026));
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(p2.n, x, y + r * DRUM_SQ + s * 0.03);
@@ -3042,7 +3042,7 @@ import "./chunk-NWIHTO7D.js";
         ctx.save();
         ctx.globalAlpha = 1 - p2.t / 0.8;
         ctx.fillStyle = p2.c;
-        ctx.font = "italic 900 ".concat(s * 0.042, "px system-ui");
+        ctx.font = F("italic 900", s * 0.042);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.shadowColor = "rgba(0,0,0,.8)";
@@ -3050,25 +3050,25 @@ import "./chunk-NWIHTO7D.js";
         ctx.fillText(p2.txt, clamp(p2.x * W, s * 0.12, W - s * 0.12), p2.y * H - s * 0.1 - p2.t * s * 0.08);
         ctx.restore();
       }
-      const fsS = uH * 0.6, mult = G.mult * (G.starOn ? 2 : 1), sTxt = G.score.toLocaleString(), mTxt = mult > 1 ? "  ×".concat(mult) : "";
-      ctx.font = "900 ".concat(fsS, "px system-ui");
+      const fsS = BP.tvFont(uH * 0.6, "score"), sH = Math.max(uH, fsS * 1.6), mult = G.mult * (G.starOn ? 2 : 1), sTxt = G.score.toLocaleString(), mTxt = mult > 1 ? "  ×".concat(mult) : "";
+      ctx.font = F(900, fsS);
       const tw1 = ctx.measureText(sTxt).width;
-      ctx.font = "900 ".concat(fsS * 0.7, "px system-ui");
+      ctx.font = F(900, fsS * 0.7);
       const tw2 = mTxt ? ctx.measureText(mTxt).width : 0;
       const spw = Math.max(uWb, tw1 + tw2 + uH * 0.9), spx = W / 2 - spw / 2;
       const row2 = spx < sysR + uG;
       const spy = row2 ? uT + uH + uG : uT;
-      pill(spx, spy, spw, uH, "rgba(10,12,24,.55)", "rgba(255,255,255,.18)");
-      hudRects = [{ x: spx, y: spy, w: spw, h: uH }];
+      pill(spx, spy, spw, sH, "rgba(10,12,24,.55)", "rgba(255,255,255,.18)");
+      hudRects = [{ x: spx, y: spy, w: spw, h: sH }];
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       ctx.fillStyle = "#fff";
-      ctx.font = "900 ".concat(fsS, "px system-ui");
-      ctx.fillText(sTxt, W / 2 - (tw1 + tw2) / 2, spy + uH / 2 + 1);
+      ctx.font = F(900, fsS);
+      ctx.fillText(sTxt, W / 2 - (tw1 + tw2) / 2, spy + sH / 2 + 1);
       if (mTxt) {
-        ctx.font = "900 ".concat(fsS * 0.7, "px system-ui");
+        ctx.font = F(900, fsS * 0.7);
         ctx.fillStyle = "#ffc23c";
-        ctx.fillText(mTxt, W / 2 - (tw1 + tw2) / 2 + tw1, spy + uH / 2 + 1);
+        ctx.fillText(mTxt, W / 2 - (tw1 + tw2) / 2 + tw1, spy + sH / 2 + 1);
       }
       const ready = G.star >= 0.5 && !G.starOn && playing;
       let rEdge = Math.min(W - uL, BP.freeRight ? BP.freeRight() : W - uL), sw = Math.min(Math.max(148, s * 0.26), rEdge - Math.max(sysR, spx + spw) - uG), sy2 = uT;
@@ -3076,6 +3076,11 @@ import "./chunk-NWIHTO7D.js";
         rEdge = W - uL;
         sw = Math.min(Math.max(148, s * 0.26), W * 0.42);
         sy2 = uT + Math.max(76, 11 * vm) + uG;
+      }
+      if (window.BP_TV) {
+        ctx.font = F(900, BP.tvFont(Math.max(14, uH * 0.4), "body"));
+        const need = ctx.measureText("★ DOUBLE POINTS").width + uH * 0.8;
+        sw = Math.max(sw, Math.min(need, rEdge - Math.max(sysR, spx + spw) - uG));
       }
       const sx2 = rEdge - sw;
       pill(sx2, sy2, sw, uH, "rgba(10,12,24,.55)", ready ? "#ffd34a" : "rgba(255,255,255,.18)");
@@ -3090,12 +3095,12 @@ import "./chunk-NWIHTO7D.js";
         ctx.fill();
       }
       const stTxt = ready ? BP.mouse ? "PRESS S!" : "ARMS UP!" : G.starOn ? "★ DOUBLE POINTS" : "★ STAR POWER";
-      let fsT = Math.max(14, uH * 0.4);
-      ctx.font = "900 ".concat(fsT, "px system-ui");
+      let fsT = BP.tvFont(Math.max(14, uH * 0.4), "body");
+      ctx.font = F(900, fsT);
       const stw = ctx.measureText(stTxt).width;
       if (stw > sw - uH * 0.6) {
         fsT = Math.max(12, fsT * (sw - uH * 0.6) / stw);
-        ctx.font = "900 ".concat(fsT, "px system-ui");
+        ctx.font = F(900, fsT);
       }
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -3108,7 +3113,7 @@ import "./chunk-NWIHTO7D.js";
         const P = nextPose.P, ph = uH * 1.25, py2 = py - s * 0.02 - ph;
         ctx.save();
         ctx.globalAlpha = nextPose.a;
-        ctx.font = "900 ".concat(Math.max(14, ph * 0.38), "px system-ui");
+        ctx.font = F(900, Math.max(14, ph * 0.38));
         const nw = ctx.measureText(P.name).width, pw2 = nw + ph * 1.9;
         pill(W / 2 - pw2 / 2, py2, pw2, ph, "rgba(10,12,24,.55)", "rgba(255,255,255,.18)");
         hudRects.push({ x: W / 2 - pw2 / 2, y: py2, w: pw2, h: ph });
@@ -3143,8 +3148,8 @@ import "./chunk-NWIHTO7D.js";
           } else txt = BP.mouse ? "Click to strum as the orb lands" : "Strum with your right hand as the orb lands";
         } else if (!nextPose) txt = BP.mouse ? "Move into the ring as the orb lands" : "Put your hands in the rings as the orbs land";
         if (txt && seenH) {
-          const fsP = Math.max(14, s * (big ? 0.045 : 0.03)), ph = fsP * (big ? 2 : 2.1);
-          ctx.font = "".concat(big ? 900 : 800, " ").concat(fsP, "px system-ui");
+          const fsP = BP.tvFont(Math.max(14, s * (big ? 0.045 : 0.03)), "body"), ph = fsP * (big ? 2 : 2.1);
+          ctx.font = F(big ? 900 : 800, fsP);
           const tw = ctx.measureText(txt).width;
           const cy = G.inst === "drums" ? PADS.JUMP.y * H : py - s * 0.02 - ph / 2, pw3 = Math.max(tw + fsP * 2, big ? s * 0.5 : 0);
           if (big) glowCircle(W / 2, cy, pw3 * 0.6, col, 0.35 + 0.25 * Math.sin(now / 90));

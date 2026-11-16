@@ -10,7 +10,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -54,7 +54,7 @@ import "./chunk-NWIHTO7D.js";
   const hud = document.getElementById("hud"), ctx = hud.getContext("2d");
   let W = 0, H = 0, S = 1, DPR = 1;
   const FONT = '"Avenir Next", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif';
-  const font = (w, px) => "".concat(w, " ").concat(px, "px ").concat(FONT);
+  const font = (w, px) => BodyMovin.font(w, px, "body", DPR, FONT);
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
   const TAU = Math.PI * 2;
   const inBox = (b, x, y) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
@@ -353,8 +353,9 @@ import "./chunk-NWIHTO7D.js";
   function uiLayout() {
     const vmin = Math.min(innerWidth, innerHeight) / 100, d = DPR;
     const T = Math.max(10, 1.8 * vmin) * d, L = T, Hh = Math.max(36, 5.6 * vmin) * d, Wb = Math.max(108, 15 * vmin) * d, Gp = Math.max(8, 1.2 * vmin) * d;
-    const fs = Math.max(14, 1.9 * vmin) * d;
-    UI = { T, L, Hh, Wb, G: Gp, fs, home: { x: L, y: T, w: Wb, h: Hh }, sysRight: L + 2 * Wb + 2 * Gp + Hh };
+    const fs = BodyMovin.tvFont(Math.max(14, 1.9 * vmin) * d, "body", d);
+    const fsS = BodyMovin.tvFont(Math.max(fs, Hh * 0.5), "score", d), PH = Math.max(Hh, fsS * 1.8);
+    UI = { T, L, Hh, Wb, G: Gp, fs, fsS, PH, home: { x: L, y: T, w: Wb, h: Hh }, sysRight: L + 2 * Wb + 2 * Gp + Hh };
     return UI;
   }
   function layoutBricks() {
@@ -1194,14 +1195,14 @@ import "./chunk-NWIHTO7D.js";
     return W / 2 - w / 2 >= UI.sysRight + UI.G ? UI.T : UI.T + UI.Hh + UI.G;
   }
   function hudBottom() {
-    return centerPillY(UI.Hh * 4.2) + UI.Hh + UI.G;
+    return centerPillY(UI.Hh * 4.2) + UI.PH + UI.G;
   }
   const goHome = () => {
     location.href = "index.html";
   };
   const CAPCOL = { M: "#5ab8ff", W: "#5ad88a", L: "#ff5a5a", S: "#ffb44a" };
   function drawHUD(now) {
-    const left = Math.max(0, ROUND - G.t), low = left < 10, h = UI.Hh, fs = Math.max(UI.fs, h * 0.5);
+    const left = Math.max(0, ROUND - G.t), low = left < 10, h = UI.PH, fs = UI.fsS;
     const tTxt = "".concat(Math.floor(Math.ceil(left) / 60), ":").concat(String(Math.ceil(left) % 60).padStart(2, "0")), sTxt = G.score.toLocaleString();
     ctx.save();
     ctx.font = font(900, fs);
@@ -1221,7 +1222,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.restore();
     const lx = Math.min(W - UI.L, BodyMovin.freeRight ? BodyMovin.freeRight() * DPR : W) - lw, ly = (
       // left of the music switch during play
-      lx >= (py === UI.T ? px + pw : UI.sysRight) + UI.G ? UI.T : py === UI.T || lx >= px + pw + UI.G ? UI.T + UI.Hh + UI.G : UI.T + 2 * (UI.Hh + UI.G)
+      lx >= (py === UI.T ? px + pw : UI.sysRight) + UI.G ? UI.T : py === UI.T || lx >= px + pw + UI.G ? UI.T + h + UI.G : UI.T + 2 * (h + UI.G)
     );
     glassPill(lx, ly, lw, h);
     label(lt, lx + lw / 2, ly + h / 2, fs, "#ffffff", 900);
@@ -1276,7 +1277,7 @@ import "./chunk-NWIHTO7D.js";
     return { lines, px, w: Math.min(mw, maxW), h: lines.length * px * 1.1 };
   }
   function sidePx(w, h) {
-    return Math.min(Math.min(w, h) * 0.052, w * 0.042);
+    return BodyMovin.tvFont(Math.min(Math.min(w, h) * 0.052, w * 0.042), "body");
   }
   function sideW(w, h, f = 0.22) {
     return Math.max(w * f, Math.min(w, h) * 0.34);

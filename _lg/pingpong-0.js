@@ -1118,12 +1118,13 @@ import "./chunk-NWIHTO7D.js";
     if (winner === "me") sfx.win();
     else sfx.lose();
     S.serves++;
-    const deuce = S.me >= 10 && S.opp >= 10;
+    const TO = BodyMovin.party && BodyMovin.party.active ? 5 : 11;
+    const deuce = S.me >= TO - 1 && S.opp >= TO - 1;
     if (deuce || S.serves >= 2) {
       S.server = window.BP_PHONEUI ? "opp" : other(S.server);
       S.serves = 0;
     }
-    const won = (S.me >= 11 || S.opp >= 11) && Math.abs(S.me - S.opp) >= 2;
+    const won = (S.me >= TO || S.opp >= TO) && Math.abs(S.me - S.opp) >= 2;
     drawScore();
     if (won) {
       say(S.me > S.opp ? "YOU WIN!" : "THEY WIN", "".concat(S.me, " to ").concat(S.opp), 3500);
@@ -1647,7 +1648,7 @@ import "./chunk-NWIHTO7D.js";
   if (new URLSearchParams(location.search).has("tv")) setTimeout(() => startGame("tv"), 800);
   window.__rz = RZ;
   window.__pp = { pad: () => pad, onPlane, S, B, P, ARMR, PH, fig, BALL_VIS, CT, blocks: () => CT.blocks, drawn: () => drawnOnScreen(), myHit, setLevel, say, ended: () => ended, endMatch: () => {
-    Object.assign(S, { me: 10, opp: 3, phase: "rally", lastHit: "me", over: false });
+    Object.assign(S, { me: BodyMovin.party && BodyMovin.party.active ? 4 : 10, opp: 3, phase: "rally", lastHit: "me", over: false });
     point("me", "they missed");
   }, started: () => started, src: () => src, level: () => level, phone: () => ({ body: !!body, lastBodyAt, src, now: performance.now() }) };
   {

@@ -32,7 +32,7 @@ import {
   shake,
   state,
   tv
-} from "../_lg/chunk-5EPBUA75.js";
+} from "../_lg/chunk-K7AZA2UN.js";
 import "../_lg/chunk-CPYHHAA5.js";
 import "../_lg/chunk-GEQJXPAR.js";
 import "../_lg/chunk-UBB4M7UR.js";
@@ -74,7 +74,7 @@ var lerp = (a, b, k) => a + (b - a) * k;
 var rand = (a, b) => a + Math.random() * (b - a);
 var V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 var FONT = '"Avenir Next", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif';
-var font = (w, px) => "".concat(w, " ").concat(px, "px ").concat(FONT);
+var font = (w, px, role) => "".concat(w, " ").concat(BodyMovin.tvFont(px, role || "body", DPR), "px ").concat(FONT);
 var G0 = window.__game = window.__game || { state: "loading" };
 var errors = [];
 addEventListener("error", (e) => errors.push(String(e.message)));
@@ -117,7 +117,7 @@ function resize() {
   S0 = Math.min(W, H);
   const vmin = Math.min(innerWidth, innerHeight) / 100, d = DPR;
   const T = Math.max(10, 1.8 * vmin) * d, Hh = Math.max(36, 5.6 * vmin) * d, Wb = Math.max(108, 15 * vmin) * d;
-  UI = { T, Hh, Wb, fs: Math.max(14, 1.9 * vmin) * d, home: { x: T, y: T, w: Wb, h: Hh }, portrait: innerWidth < innerHeight * 0.95 };
+  UI = { T, Hh, Wb, fs: BodyMovin.tvFont(Math.max(14, 1.9 * vmin) * d, "body", d), home: { x: T, y: T, w: Wb, h: Hh }, portrait: innerWidth < innerHeight * 0.95 };
   const aspect = innerWidth / innerHeight;
   camera.fov = aspect < 1.2 ? 2 * Math.atan(Math.tan(28 * Math.PI / 180) / aspect) * 180 / Math.PI : 50;
   camera.updateProjectionMatrix();
@@ -1646,8 +1646,8 @@ function drawCrosshair(now) {
   ctx.restore();
 }
 function drawScorePill() {
-  const fs = Math.max(UI.fs * (UI.portrait ? 1.35 : 1.1), S0 * 0.032), t = "".concat(G.score.toLocaleString()), sub = "MISSION ".concat(G.stage + 1);
-  ctx.font = font(900, fs);
+  const fs = BodyMovin.tvFont(Math.max(UI.fs * (UI.portrait ? 1.35 : 1.1), S0 * 0.032), "score", DPR), t = "".concat(G.score.toLocaleString()), sub = "MISSION ".concat(G.stage + 1);
+  ctx.font = font(900, fs, "score");
   const w = ctx.measureText(t).width + fs * 5.2, h = fs * 1.6, x = W / 2 - w / 2, y = UI.T;
   glass(x, y, w, h);
   label(sub, x + fs * 2.2, y + h / 2, fs * 0.55, "rgba(255,220,200,0.9)", 800);

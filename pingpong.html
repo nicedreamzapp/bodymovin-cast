@@ -32,6 +32,12 @@
          min-width: max(150px, 24vmin); min-height: max(66px, 12vmin); padding: 0 max(16px, 2.6vmin); border-radius: 999px; border: 1px solid rgba(255,255,255,.4);
          background: rgba(10,12,24,.55); color: #fff; font: 800 max(15px, 2.6vmin) -apple-system, system-ui, sans-serif; letter-spacing: .1em; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   #chg .sub { font-size: max(12px, 1.7vmin); letter-spacing: .2em; opacity: .75; }
+  /* TV (11/16): couch-distance floors, body text 2.6 vmin (28 px on 1080), the score numbers 5.2 vmin (56 px) */
+  html.bp-tv #score { height: 9.6vmin; font-size: 2.6vmin; gap: 2vmin; padding: 0 3.2vmin; }
+  html.bp-tv #score b { font-size: 5.2vmin; }
+  html.bp-tv #chg .sub, html.bp-tv #auto { font-size: 2.6vmin; }
+  html.bp-tv #start .s { font-size: 2.6vmin; max-width: 70vw; }
+  html.bp-tv #src button { font-size: 2.6vmin !important; }
   [data-hover] { overflow: hidden; }
   [data-hover]::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: #ffffff45; pointer-events: none; }
   [data-hover].hov { border-color: #ffffffdd !important; box-shadow: 0 0 18px #ffffff55; }
@@ -232,7 +238,9 @@ window.NoMouse = /* @__PURE__ */ (function() {
 <div id="status">connecting to the sensor…</div>
 <div id="start"><div class="t">TABLE TENNIS</div>
   <div class="s">Your right arm is the paddle. Lean or step to move along the table. Swing forehand on your right side,<br>
-  backhand across your body. Swing harder for faster, deeper shots. First to 11, win by 2.<br><br>Rest your hand on START</div>
+  backhand across your body. Swing harder for faster, deeper shots. First to <span id="ppTo">11</span>, win by 2.<br><br>Rest your hand on START</div>
+  <script>if (window.BodyMovin && BodyMovin.party && BodyMovin.party.active) document.getElementById("ppTo").textContent = "5";
+</script>
   <!-- ONE big START (the remembered level) + one smaller "change" off to the side (BODY-UI-PLAN fix 5): the old
        EASY / NORMAL / PRO row touched each other and touched START, so one hand lit two at once -->
   <div class="startrow"><button id="go" data-hover data-ms="900">START</button>
@@ -247,7 +255,7 @@ window.NoMouse = /* @__PURE__ */ (function() {
   corner: false,
   compact: true,
   moves: [{ anim: "swipe", text: "Swing your paddle hand to hit the ball" }, { anim: "step", text: "Lean or step to move along the table" }],
-  you: "Before the first serve, raise the hand you play with"
+  you: "First to ".concat(BodyMovin.party && BodyMovin.party.active ? 5 : 11, ", win by 2 · before the first serve, raise the hand you play with")
 });
 </script>
 <script type="module" src="_lg/pingpong-0.js"></script>

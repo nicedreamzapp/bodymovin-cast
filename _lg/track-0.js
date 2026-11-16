@@ -22,7 +22,7 @@ import {
   setup,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -888,9 +888,9 @@ import "./chunk-NWIHTO7D.js";
   addEventListener("resize", resize);
   resize();
   const FONT = '"Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif';
-  const font = (px, w = 800) => "".concat(w, " ").concat(Math.round(px), "px ").concat(FONT);
-  function text(s, x, y, px, col = "#fff", align = "center", w = 800, glow = 0) {
-    ctx.font = font(px, w);
+  const font = (px, w = 800, role = "body") => "".concat(w, " ").concat(Math.round(BodyMovin.tvFont(px, role, 1)), "px ").concat(FONT);
+  function text(s, x, y, px, col = "#fff", align = "center", w = 800, glow = 0, role = "body") {
+    ctx.font = font(px, w, role);
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
     if (glow) {
@@ -2284,11 +2284,14 @@ import "./chunk-NWIHTO7D.js";
   let topB = 0;
   function drawScoreboard() {
     var _a;
-    const ev = EVENTS[G.ev], ph = Math.max(40, U * 0.064), fs = ph * 0.48, pad = ph * 0.45;
+    const ev = EVENTS[G.ev];
+    let ph = Math.max(40, U * 0.064);
+    ph = Math.max(ph, BodyMovin.tvFont(ph * 0.48, "score", 1) / 0.48);
+    const fs = ph * 0.48, pad = ph * 0.45;
     const name = SHORT[ev.id], val = race ? (G.state === "run" || G.state === "raceDone" ? (_a = race.runners[0].fin) != null ? _a : race.clock : 0).toFixed(2) : field ? "TRY ".concat(Math.min(2, field.attempt + 1), " OF 2") : "";
     ctx.font = font(fs * 0.8, 800);
     const nw = ctx.measureText(name).width;
-    ctx.font = font(fs, 900);
+    ctx.font = font(fs, 900, "score");
     const vw = ctx.measureText(val).width, cw = nw + vw + pad * 3;
     const rStr = "".concat(G.total, " PTS");
     ctx.font = font(fs * 0.8, 900);
@@ -2300,7 +2303,7 @@ import "./chunk-NWIHTO7D.js";
     text(name, L.c.x + pad + nw / 2, L.c.y + ph / 2, fs * 0.8, "#ffd34d", "center", 800);
     ctx.fillStyle = "rgba(255,255,255,0.22)";
     ctx.fillRect(L.c.x + pad * 1.5 + nw - 0.5, L.c.y + ph * 0.25, 1, ph * 0.5);
-    text(val, L.c.x + pad * 2 + nw + vw / 2, L.c.y + ph / 2, fs, "#ffffff", "center", 900);
+    text(val, L.c.x + pad * 2 + nw + vw / 2, L.c.y + ph / 2, fs, "#ffffff", "center", 900, 0, "score");
     panel(L.r.x, L.r.y, rw, ph, ph / 2, "rgba(10,12,24,0.55)", "rgba(255,255,255,0.18)");
     text(rStr, L.r.x + rw / 2, L.r.y + ph / 2, fs * 0.8, "#ffffff", "center", 900);
   }
@@ -2360,14 +2363,15 @@ import "./chunk-NWIHTO7D.js";
     if (hop) text("HOP!", p.x + pw - pad, dy, fs, "#7dff9a", "right", 900);
   }
   function bottomPrompt(s, col = "#ffffff") {
-    let fs = Math.max(15, U * 0.032);
+    const fs0 = BodyMovin.tvFont(Math.max(15, U * 0.032), "body", 1);
+    let fs = fs0;
     ctx.font = font(fs, 900);
     const maxW = W - U * 0.04, need = ctx.measureText(s).width + fs * 2.4;
     if (need > maxW) {
       fs *= maxW / need;
       ctx.font = font(fs, 900);
     }
-    const pw = Math.min(maxW, ctx.measureText(s).width + fs * 2.4), ph = Math.max(15, U * 0.032) * 2.4;
+    const pw = Math.min(maxW, ctx.measureText(s).width + fs * 2.4), ph = fs0 * 2.4;
     const p = window.BPUI ? BPUI.bottom(pw, ph) : { x: (W - pw) / 2, y: H - ph - 12 };
     if (meterR && p.y + ph > meterR.y - 6 && p.x < meterR.x + meterR.w && p.x + pw > meterR.x) p.y = meterR.y - 8 - ph;
     if (figRect && p.x < figRect.x + figRect.w + 8 && p.y + ph > figRect.y) p.y = figRect.y - 8 - ph;
@@ -2404,7 +2408,7 @@ import "./chunk-NWIHTO7D.js";
       if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) continue;
       const L = o.userData.hud, sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * H;
       if (sy < U * 0.2 && Math.abs(sx - W / 2) < U * 0.42) continue;
-      const px = clamp(L.size * H / (2 * Math.tan(camera.fov * Math.PI / 360) * d), U * 0.02, U * 0.05);
+      const px = BodyMovin.tvFont(clamp(L.size * H / (2 * Math.tan(camera.fov * Math.PI / 360) * d), U * 0.02, U * 0.05), "body", 1);
       ctx.font = font(px, 900);
       const tw = ctx.measureText(L.text).width;
       const box = [sx - tw / 2 - px * 0.5, sy - px * 0.72, tw + px, px * 1.44];

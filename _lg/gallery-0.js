@@ -20,7 +20,7 @@ import {
   setup,
   shake,
   state
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -2691,7 +2691,7 @@ import "./chunk-NWIHTO7D.js";
   }
   function powerBox(fx, fy) {
     const r = powerR(), { fs, lines } = powerLabel();
-    ctx.font = "900 ".concat(fs, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+    ctx.font = "900 ".concat(TF(fs), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     const lw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + fs * 1.4, lh = fs * 2.6;
     const x = fx * W, y = fy * H, lx = clamp(x - lw / 2, 6, W - 6 - lw), ly = y - r * 1.25 - lh;
     return { x, y, r, fs, lines, lx, ly, lw, lh, box: { x: Math.min(x - r * 1.25, lx), y: ly, w: Math.max(x + r * 1.25, lx + lw) - Math.min(x - r * 1.25, lx), h: y + r * 1.25 - ly } };
@@ -2816,7 +2816,9 @@ import "./chunk-NWIHTO7D.js";
     txt(b.lines[1], b.lx + b.lw / 2, b.ly + b.lh * 0.7, b.fs, on ? "#ffd84a" : "#9ff4ff", "center", 900, null, void 0, b.lw);
     ctx.restore();
   }
+  const TF = (px, role) => BodyMovin.tvFont(px, role);
   function txt(s, x, y, size, col = "#fff", align = "center", weight = 800, glow, font = 'system-ui, -apple-system, "Segoe UI", sans-serif', maxW = W * 0.92) {
+    size = TF(size);
     ctx.font = "".concat(weight, " ").concat(size, "px ").concat(font);
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
@@ -3011,7 +3013,7 @@ import "./chunk-NWIHTO7D.js";
       ctx.lineTo(-q, q);
       ctx.stroke();
       const fs = clamp(S * 0.034, 15, 34);
-      ctx.font = "900 ".concat(fs, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+      ctx.font = "900 ".concat(TF(fs), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
       const tw = ctx.measureText("DON'T SHOOT").width + fs;
       ctx.fillStyle = "rgba(60,0,0,0.75)";
       ctx.beginPath();
@@ -3053,19 +3055,19 @@ import "./chunk-NWIHTO7D.js";
   function drawHUD(now, dt) {
     const row = BP.uiRow(), gap = Math.max(8, S * 0.015), ph = clamp(S * 0.1, 40, 96), top0 = row.bottom - Math.max(38, S * 0.058);
     const tl = Math.max(0, Math.ceil(G.timeLeft)), low = G.timeLeft < 10, tStr = "".concat(Math.floor(tl / 60), ":").concat(String(tl % 60).padStart(2, "0"));
-    ctx.font = "900 ".concat(ph * 0.6, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+    ctx.font = "900 ".concat(TF(ph * 0.6, "score"), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     const sw = Math.max(ctx.measureText("0000").width, ctx.measureText(String(G.score)).width);
-    ctx.font = "800 ".concat(ph * 0.44, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+    ctx.font = "800 ".concat(TF(ph * 0.44), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     const tw = ctx.measureText("0:00").width;
     const pw = tw + sw + ph * 1.5, px = W / 2 - pw / 2, py = Math.max(top0, BP.uiBelow(px));
     pill(px, py, pw, ph);
     G._hud = [{ x: px, y: py, w: pw, h: ph }];
     txt(tStr, px + ph * 0.5 + tw / 2, py + ph / 2, ph * 0.44, low ? "#ff8a7a" : "#ffe2b0", "center", 800);
-    txt(String(G.score), px + pw - ph * 0.5 - sw / 2, py + ph / 2, ph * 0.6, "#fff4d6", "center", 900, "#ff9a2a");
+    txt(String(G.score), px + pw - ph * 0.5 - sw / 2, py + ph / 2, TF(ph * 0.6, "score"), "#fff4d6", "center", 900, "#ff9a2a");
     G.multPulse = Math.max(0, (G.multPulse || 0) - dt * 2);
     if (G.mult > 1) {
       const sh = ph * 0.7 * (1 + G.multPulse * 0.15), label = "COMBO x".concat(G.mult * (G.frenzy && G.timeLeft < 12 ? 2 : 1));
-      ctx.font = "900 ".concat(sh * 0.44, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+      ctx.font = "900 ".concat(TF(sh * 0.44), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
       const sw2 = ctx.measureText(label).width + sh * 0.9;
       let sx = W - gap - sw2, sy = top0;
       if (sx < px + pw + gap) sy = py + ph + gap;
@@ -3083,7 +3085,7 @@ import "./chunk-NWIHTO7D.js";
     const cs = clamp(S * 0.042, 18, 44), aw = G.maxAmmo * cs * 0.8, ax = W / 2 - aw / 2, ay = H - gap - cs * 1.05;
     if (G.autoT > 0) {
       const fs = cs * 0.78, secs = Math.ceil(G.autoT), label = "AUTO FIRE  0:".concat(String(secs).padStart(2, "0"));
-      ctx.font = "900 ".concat(fs, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+      ctx.font = "900 ".concat(TF(fs), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
       const lw = ctx.measureText(label).width + fs * 1.6, lh = cs * 1.75, lx = W / 2 - lw / 2, ly = ay - cs * 0.8, warn = G.autoT < 4 && Math.sin(now / 110) > 0;
       ctx.save();
       ctx.shadowColor = "#38e8ff";
@@ -3219,9 +3221,9 @@ import "./chunk-NWIHTO7D.js";
   function drawReady(now) {
     const k = G.readyFrac || 0, fs = clamp(S * 0.05, 18, 54), sub = clamp(S * 0.032, 14, 34);
     const head = G.gun === "two" ? "Ready your pistols" : "Ready your pistol";
-    ctx.font = "900 ".concat(fs, "px ").concat(SERIF);
+    ctx.font = "900 ".concat(TF(fs), "px ").concat(SERIF);
     const w1 = ctx.measureText(head).width;
-    ctx.font = "800 ".concat(sub, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+    ctx.font = "800 ".concat(TF(sub), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     const line = READY_SAY[G.gun];
     const w2 = ctx.measureText(line).width, rr = fs * 0.75;
     const bw = Math.min(W * 0.86, Math.max(w1, w2) + S * 0.1), bh = fs * 1.3 + sub * 1.5 + rr * 2.6, x = W / 2 - bw / 2, y = H * 0.4 - bh / 2;

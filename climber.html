@@ -84,7 +84,7 @@ BodyMovin.musicBtnStyle = "top:max(10px,1.8vmin);left:calc(max(10px,1.8vmin) + 2
   const cv = document.getElementById("hud"), ctx = cv.getContext("2d");
   const SW = GE.SW, SH = GE.SH;
   const FONT = '"Avenir Next", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif';
-  const font = (w, px) => "".concat(w, " ").concat(px, "px ").concat(FONT);
+  const font = (w, px, role) => "".concat(w, " ").concat(BodyMovin.tvFont(px, role || "body", DPR), "px ").concat(FONT);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const inBox = (b, x, y) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
   window.__game = { state: "loading", ready: false };
@@ -528,7 +528,7 @@ BodyMovin.musicBtnStyle = "top:max(10px,1.8vmin);left:calc(max(10px,1.8vmin) + 2
     H = cv.height = Math.round(innerHeight * DPR);
     const vmin = Math.min(innerWidth, innerHeight) / 100, d = DPR;
     const T = Math.max(10, 1.8 * vmin) * d, Hh = Math.max(36, 5.6 * vmin) * d, Wb = Math.max(108, 15 * vmin) * d, Gp = Math.max(8, 1.2 * vmin) * d;
-    UI = { T, L: T, Hh, Wb, G: Gp, fs: Math.max(14, 1.9 * vmin) * d, home: { x: T, y: T, w: Wb, h: Hh } };
+    UI = { T, L: T, Hh, Wb, G: Gp, fs: BodyMovin.tvFont(Math.max(14, 1.9 * vmin) * d, "body", d), home: { x: T, y: T, w: Wb, h: Hh } };
     const portrait = innerWidth < innerHeight * 0.95, pad = Math.max(6, 1.2 * vmin) * d;
     const top = portrait ? (Math.max(76, 11 * vmin) + Math.max(10, 1.6 * vmin) + 6) * d : pad, bottom = portrait ? Math.max(60, 9 * vmin) * d : pad;
     const s = Math.min((W - (portrait ? 0 : 2 * pad)) / SW, (H - top - bottom) / SH);

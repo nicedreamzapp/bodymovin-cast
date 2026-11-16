@@ -6,7 +6,7 @@ import {
   render,
   setup,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import {
@@ -1610,8 +1610,10 @@ import "./chunk-NWIHTO7D.js";
   const YOU = { col: "#6f7cff", halo: 0.22, face: true, hL: PINK, hR: BLUE };
   let lastPlayerAnchor = { x: 0, y: 0 };
   const playerAnchor = () => lastPlayerAnchor;
+  let txtRole = "body";
   function txt(s, x, y, size, col, align = "center", weight = 800, glow = 0, spacing = 0) {
     if (innerWidth >= 900) size = Math.max(size, 14 * DPR);
+    size = BodyMovin.tvFont(size, txtRole, DPR);
     ctx.font = "".concat(weight, " ").concat(Math.round(size), "px ").concat(FONT);
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
@@ -1626,6 +1628,7 @@ import "./chunk-NWIHTO7D.js";
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   }
   function fitTxt(s, x, y, size, maxW, col, align, weight, glow, spacing) {
+    size = BodyMovin.tvFont(size, "body", DPR);
     ctx.font = "".concat(weight || 800, " ").concat(Math.round(size), "px ").concat(FONT);
     const w = ctx.measureText(s).width + (spacing || 0) * s.length;
     txt(s, x, y, w > maxW ? size * maxW / w : size, col, align, weight, glow, spacing);
@@ -1890,6 +1893,7 @@ import "./chunk-NWIHTO7D.js";
     return { u, cy: H * 0.86 - 2.1 * u, cx: W * 0.2, px: W * 0.8 };
   }
   function wrapTxt(s, x, y, size, maxW, col, weight = 700, lines = 2, lh = 1.22) {
+    size = BodyMovin.tvFont(size, "body", DPR);
     ctx.font = "".concat(weight, " ").concat(Math.round(size), "px ").concat(FONT);
     const words = s.split(" "), out = [];
     let cur = "";
@@ -1996,17 +2000,22 @@ import "./chunk-NWIHTO7D.js";
     G.coachScreen = { L: toScr([C0.hL[0] - C0.shL[0], C0.hL[1] - C0.shL[1]], -1), R: toScr([C0.hR[0] - C0.shR[0], C0.hR[1] - C0.shR[1]], 1), squat: C0.hip[1] / 0.75 };
     G.coachPh = +coachPh.toFixed(2);
     if (G.phase === "work" || G.phase === "nice") drawSky(now, dt);
-    const T = topLayout(), th_ = clamp(U * 0.09, 40 * DPR, 92 * DPR), title = G.phase === "work" ? c.name : "";
+    const T = topLayout();
+    let th_ = clamp(U * 0.09, 40 * DPR, 92 * DPR), title = G.phase === "work" ? c.name : "";
+    th_ = Math.max(th_, BodyMovin.tvFont(th_ * 0.58, "score", DPR) / 0.58);
+    const nmPx = BodyMovin.tvFont(th_ * 0.36, "body", DPR);
     ctx.font = "900 ".concat(th_ * 0.58, "px ").concat(FONT);
     const scW = Math.max(ctx.measureText("000").width, ctx.measureText(String(G.score)).width);
-    ctx.font = "800 ".concat(th_ * 0.36, "px ").concat(FONT);
+    ctx.font = "800 ".concat(nmPx, "px ").concat(FONT);
     const nmW = title ? Math.min(ctx.measureText(title).width, W * 0.42) : 0;
     const tw_ = nmW + scW + th_ * (title ? 1.4 : 1), tx_ = W / 2 - tw_ / 2, ty_ = Math.max(T.top, T.below(tx_));
     glass(tx_, ty_, tw_, th_, th_ / 2);
-    if (title) fitTxt(title, tx_ + th_ * 0.5 + nmW / 2, ty_ + th_ / 2, th_ * 0.36, nmW, rgba(c.col, 1), "center", 800);
+    if (title) fitTxt(title, tx_ + th_ * 0.5 + nmW / 2, ty_ + th_ / 2, nmPx, nmW, rgba(c.col, 1), "center", 800);
+    txtRole = "score";
     txt(String(G.score), tx_ + tw_ - th_ * 0.5 - scW / 2, ty_ + th_ / 2, th_ * 0.58, "#ffffff", "center", 900);
-    const sh = th_ * 0.72, setLab = "SET ".concat(G.setIndex + 1, " OF ").concat(CIRCUIT.length);
-    ctx.font = "800 ".concat(sh * 0.42, "px ").concat(FONT);
+    txtRole = "body";
+    const sh = Math.max(th_ * 0.72, BodyMovin.tvFont(th_ * 0.72 * 0.42, "body", DPR) / 0.42), setLab = "SET ".concat(G.setIndex + 1, " OF ").concat(CIRCUIT.length);
+    ctx.font = "800 ".concat(BodyMovin.tvFont(sh * 0.42, "body", DPR), "px ").concat(FONT);
     const sw = ctx.measureText(setLab).width + sh * 0.9;
     let sx = Math.min(W - T.gap, BodyMovin.freeRight ? BodyMovin.freeRight() * DPR : W) - sw, sy = T.top;
     if (sx < tx_ + tw_ + T.gap) sy = ty_ + th_ + T.gap;

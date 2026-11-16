@@ -19,6 +19,8 @@
             min-width: max(150px, 22vmin); height: max(66px, 12vmin); padding: 0 max(16px, 2.6vmin); border-radius: 999px; border: 1px solid rgba(255,255,255,.3);
             background: rgba(10,12,24,.55); color: #fff; font: 800 max(16px, 2.4vmin) -apple-system, system-ui, sans-serif; letter-spacing: .1em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4vmin;
             -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  /* TV (11/16): couch-distance text floor, 2.6 vmin = 28 px on a 1080 screen */
+  html.bp-tv #sounds { font-size: max(16px, 2.6vmin); } html.bp-tv #sounds .sub { font-size: 2.6vmin; }
   #sounds .sub { font-size: max(11px, 1.6vmin); letter-spacing: .12em; opacity: .75; font-weight: 700; }
   /* upright phone: the top row fills the width, so SOUNDS sits under it at the right, a hand of space below it */
   @media (max-aspect-ratio: 1/1) { #sounds { top: calc(max(1.6vmin, env(safe-area-inset-top)) + max(60px, 8vmin) + max(56px, 13vmin)); } }
@@ -600,7 +602,7 @@ function draw(now) {
     ctx.arc(bx, by, r, 0, 6.283);
     ctx.stroke();
     ctx.fillStyle = "#ffe6c4dd";
-    ctx.font = "600 ".concat(Math.max(16 * DPR, 30 * S), "px -apple-system, system-ui");
+    ctx.font = "600 ".concat(BodyMovin.tvFont(Math.max(16 * DPR, 30 * S), "body", DPR), "px -apple-system, system-ui");
     ctx.textAlign = "center";
     ctx.fillText(inhale ? "breathe in" : "breathe out", bx, by + 6 * S);
   }
@@ -1050,7 +1052,7 @@ function drawCalib(now) {
   const X = (x2) => x2 * W / 1600, Y = (y2) => y2 * H / 1e3;
   if (calibMsg && now < calibMsg.until) {
     ctx.fillStyle = "#9dffd0";
-    ctx.font = "".concat(34 * S, "px -apple-system, system-ui");
+    ctx.font = "".concat(BodyMovin.tvFont(34 * S, "body", DPR), "px -apple-system, system-ui");
     ctx.textAlign = "center";
     ctx.fillText(calibMsg.text, W / 2, H * 0.5);
   }
@@ -1058,9 +1060,9 @@ function drawCalib(now) {
   if (now < CALIB.t0 && CALIB.step === 0) {
     ctx.fillStyle = "#ffe6c4";
     ctx.textAlign = "center";
-    ctx.font = "".concat(34 * S, "px -apple-system, system-ui");
+    ctx.font = "".concat(BodyMovin.tvFont(34 * S, "body", DPR), "px -apple-system, system-ui");
     ctx.fillText("Calibration: stand where you will play, facing the screen", W / 2, H * 0.44);
-    ctx.font = "".concat(22 * S, "px -apple-system, system-ui");
+    ctx.font = "".concat(BodyMovin.tvFont(22 * S, "body", DPR), "px -apple-system, system-ui");
     ctx.fillStyle = "#ffe6c4aa";
     ctx.fillText("starting in ".concat(Math.ceil((CALIB.t0 - now) / 1e3), "…"), W / 2, H * 0.44 + 46 * S);
     return;
@@ -1082,14 +1084,14 @@ function drawCalib(now) {
   ctx.stroke();
   ctx.fillStyle = "#ffe6c4";
   ctx.textAlign = "center";
-  ctx.font = "".concat(30 * S, "px -apple-system, system-ui");
+  ctx.font = "".concat(BodyMovin.tvFont(30 * S, "body", DPR), "px -apple-system, system-ui");
   ctx.fillText("".concat(side === "rHand" ? "RIGHT" : "LEFT", " hand: reach to the glowing circle and hold still"), W / 2, H * 0.47);
   if (wait > 0) {
-    ctx.font = "".concat(22 * S, "px -apple-system, system-ui");
+    ctx.font = "".concat(BodyMovin.tvFont(22 * S, "body", DPR), "px -apple-system, system-ui");
     ctx.fillStyle = hexA(col, 0.9);
     ctx.fillText("get there… listening in ".concat(Math.ceil(wait / 1e3)), W / 2, H * 0.47 + 80 * S);
   }
-  ctx.font = "".concat(20 * S, "px -apple-system, system-ui");
+  ctx.font = "".concat(BodyMovin.tvFont(20 * S, "body", DPR), "px -apple-system, system-ui");
   ctx.fillStyle = "#ffe6c499";
   ctx.fillText("target ".concat(CALIB.step + 1, " of ").concat(CAL_TARGETS.length, " · point where you'd WANT your hand on the screen"), W / 2, H * 0.47 + 40 * S);
 }

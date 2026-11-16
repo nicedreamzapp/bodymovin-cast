@@ -7,7 +7,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -74,7 +74,7 @@ import "./chunk-NWIHTO7D.js";
   const hud = document.getElementById("hud"), ctx = hud.getContext("2d");
   let W = 0, H = 0, S = 1, DPR = 1;
   const FONT = '"SF Pro Rounded", ui-rounded, "Avenir Next", system-ui, -apple-system, sans-serif';
-  const font = (w, px) => "".concat(w, " ").concat(px, "px ").concat(FONT);
+  const font = (w, px, role) => BodyMovin.font(w, px, role || "body", DPR, FONT);
   const ray = new Raycaster(), groundPlane = new Plane(new Vector3(0, 1, 0), 0), tmpV = new Vector3();
   function groundAt(fx, fy, out = new Vector3()) {
     ray.setFromCamera({ x: fx * 2 - 1, y: -(fy * 2 - 1) }, camera);
@@ -1351,7 +1351,7 @@ import "./chunk-NWIHTO7D.js";
     const U = UI(), left = Math.max(0, ROUND - G.t), low = left < 10;
     homeBtn(now);
     const ready = G.quake >= 1, pulse = ready ? 0.5 + 0.5 * Math.sin(now / 90) : 0;
-    const qw = Math.max(130 * DPR, U.vm * 20), qx = Math.min(W - U.L, BodyMovin.freeRight ? Math.min(W, BodyMovin.freeRight() * DPR) : W) - qw, qy = U.T, qh = U.Hh;
+    const qw = Math.max(130 * DPR, U.vm * (window.BP_TV ? 27 : 20)), qx = Math.min(W - U.L, BodyMovin.freeRight ? Math.min(W, BodyMovin.freeRight() * DPR) : W) - qw, qy = U.T, qh = U.Hh;
     glass(qx, qy, qw, qh);
     tipHud = [{ x: qx / DPR, y: qy / DPR, w: qw / DPR, h: qh / DPR }];
     ctx.save();
@@ -1372,11 +1372,11 @@ import "./chunk-NWIHTO7D.js";
     ctx.fillStyle = "#fff";
     ctx.fillText(ready ? "JUMP!" : "QUAKE", qx + qw / 2, qy + qh / 2 + DPR);
     ctx.restore();
-    const ph = U.Hh * 1.2, tf = U.fs * 1.1, sf = ph * 0.62 * (1 + 0.12 * G.pulse);
+    const ph = Math.max(U.Hh * 1.2, BodyMovin.tvFont(U.Hh * 1.2 * 0.62, "score", DPR) / 0.62), tf = BodyMovin.tvFont(U.fs * 1.1, "score", DPR), sf = ph * 0.62 * (1 + 0.12 * G.pulse);
     ctx.save();
-    ctx.font = font(900, ph * 0.62);
+    ctx.font = font(900, ph * 0.62 * (window.BP_TV ? 1.12 : 1), "score");
     const scw = Math.max(ctx.measureText(G.score.toLocaleString()).width, ph * 0.9);
-    ctx.font = font(800, tf);
+    ctx.font = font(800, tf, "score");
     const tws = ctx.measureText("0:00").width;
     ctx.restore();
     const pw = U.Hh * 0.5 + tws + U.Hh * 0.6 + scw + U.Hh * 0.5;
@@ -1392,11 +1392,11 @@ import "./chunk-NWIHTO7D.js";
     ctx.save();
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.font = font(800, tf);
+    ctx.font = font(800, tf, "score");
     ctx.fillStyle = low ? "rgb(255,".concat(Math.round(110 + 80 * Math.max(0, Math.sin(now / 80))), ",90)") : "#ffcf5a";
     ctx.fillText(tt, px + U.Hh * 0.5, py + ph / 2 + DPR);
     ctx.textAlign = "right";
-    ctx.font = font(900, sf);
+    ctx.font = font(900, sf, "score");
     ctx.fillStyle = "#ffffff";
     ctx.fillText(G.score.toLocaleString(), px + pw - U.Hh * 0.5, py + ph / 2 + DPR);
     ctx.restore();

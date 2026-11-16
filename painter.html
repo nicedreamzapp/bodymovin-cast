@@ -999,6 +999,7 @@ function btnFont(b, frac) {
   return Math.max(PX(14), Math.min(b.h * frac, b.w * 0.16));
 }
 function fitText(text, x, y, maxW, fs, weight = 800) {
+  fs = BodyMovin.tvFont(fs, "body", DPR);
   ctx.font = "".concat(weight, " ").concat(fs, "px ").concat(FONT);
   const mw = ctx.measureText(text).width;
   if (mw > maxW) {
@@ -1108,7 +1109,7 @@ function drawButton(b) {
     ctx.fillText(b.icon, b.x + b.w / 2, b.y + b.h * 0.37);
     lab();
   } else {
-    let fs = Math.max(PX(14), b.h * (b.pill ? 0.4 : 0.36));
+    let fs = BodyMovin.tvFont(Math.max(PX(14), b.h * (b.pill ? 0.4 : 0.36)), "body", DPR);
     ctx.font = "800 ".concat(fs, "px ").concat(FONT);
     if (ctx.letterSpacing !== void 0) ctx.letterSpacing = "".concat(fs * 0.06, "px");
     const mw = ctx.measureText(b.label).width;
@@ -1156,6 +1157,7 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && state !== "end") goHome();
 });
 function glowText(text, x, y, size2, col, { weight = 800, align = "center", blur = 0.35, alpha = 1, spacing = 0 } = {}) {
+  size2 = BodyMovin.tvFont(size2, "body", DPR);
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.font = "".concat(weight, " ").concat(size2, "px ").concat(FONT);
@@ -1271,7 +1273,7 @@ function sidePanels(now) {
 function topPill(text) {
   const S = SYS(), L = TL || toolLayout();
   ctx.save();
-  let fs = PX(Math.max(16, 2.8 * S.vm));
+  let fs = BodyMovin.tvFont(PX(Math.max(16, 2.8 * S.vm)), "score", DPR);
   ctx.font = "800 ".concat(fs, "px ").concat(FONT);
   const maxW = W - 2 * PX(L.m + L.tw + L.hand);
   let w = ctx.measureText(text).width + fs * 1.6;
@@ -1280,7 +1282,7 @@ function topPill(text) {
     ctx.font = "800 ".concat(fs, "px ").concat(FONT);
     w = maxW;
   }
-  const h = PX(S.Hh), x = W / 2 - w / 2, y = PX(L.palBottom + L.hand * 0.6);
+  const h = Math.max(PX(S.Hh), fs * 1.7), x = W / 2 - w / 2, y = PX(L.palBottom + L.hand * 0.6);
   ctx.fillStyle = "rgba(10,12,24,0.55)";
   rr(x, y, w, h, h / 2);
   ctx.fill();
@@ -1297,7 +1299,7 @@ function topPill(text) {
 function promptLine(text, hue, alpha = 1) {
   if (document.getElementById("bp-pausehint")) return;
   ctx.save();
-  let fs = Math.max(PX(16), U * 0.04);
+  let fs = BodyMovin.tvFont(Math.max(PX(16), U * 0.04), "body", DPR);
   ctx.font = "700 ".concat(fs, "px ").concat(FONT);
   ctx.globalAlpha = alpha;
   const playing = state === "free" || state === "challenge", L = playing ? TL || toolLayout() : null, maxW = playing ? W - 2 * PX(L.m + L.tw + L.hand) : W - PX(2 * SYS().L);

@@ -18,7 +18,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -447,7 +447,7 @@ import "./chunk-NWIHTO7D.js";
     }
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = "#fff";
-    ctx.font = "700 ".concat(h * 0.4, "px ").concat(FONT);
+    ctx.font = "700 ".concat(BodyMovin.tvFont(h * 0.4, "body", DPR), "px ").concat(FONT);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, x + w / 2, y + h / 2 + h * 0.02);
@@ -1162,6 +1162,7 @@ import "./chunk-NWIHTO7D.js";
     }
   }
   function txt(s, x, y, sz, col = "#fff", weight = 800, align = "center", glow = null, maxW = W * 0.92) {
+    sz = BodyMovin.tvFont(sz, "body", DPR);
     ctx.save();
     ctx.font = "".concat(weight, " ").concat(sz, "px ").concat(FONT);
     ctx.textAlign = align;
@@ -1413,8 +1414,9 @@ import "./chunk-NWIHTO7D.js";
   }
   function drawHUD(now, el) {
     const left = Math.max(0, ROUND - el), row = BodyMovin.uiRow(), gap = Math.max(8, U / DPR * 0.015) * DPR;
-    const ph = clamp(U * 0.085, 40 * DPR, 80 * DPR), top0 = (row.bottom - Math.max(38, U / DPR * 0.058)) * DPR;
+    let ph = clamp(U * 0.085, 40 * DPR, 80 * DPR), top0 = (row.bottom - Math.max(38, U / DPR * 0.058)) * DPR;
     const tStr = "".concat(Math.floor(Math.ceil(left) / 60), ":").concat(String(Math.ceil(left) % 60).padStart(2, "0")), sStr = Math.floor(score).toLocaleString();
+    ph = Math.max(ph, BodyMovin.tvFont(ph * 0.58, "score", DPR) / 0.58);
     ctx.font = "900 ".concat(ph * 0.58, "px ").concat(FONT);
     const sw = Math.max(ctx.measureText("0,000").width, ctx.measureText(sStr).width);
     ctx.font = "800 ".concat(ph * 0.42, "px ").concat(FONT);
@@ -1426,7 +1428,7 @@ import "./chunk-NWIHTO7D.js";
     txt(sStr, px + pw - ph * 0.5 - sw / 2, py + ph / 2, ph * 0.58, "#fff", 900, "center", "rgba(255,160,220,0.8)");
     hudBottom = py + ph;
     if (mult() > 1) {
-      const mh = ph * 0.7, label = "×" + mult();
+      const mh = Math.max(ph * 0.7, BodyMovin.tvFont(ph * 0.35, "body", DPR) / 0.5), label = "×" + mult();
       ctx.font = "900 ".concat(mh * 0.5, "px ").concat(FONT);
       const mw = ctx.measureText(label).width + mh * 1.1;
       let mx = Math.min(W - gap, BodyMovin.freeRight ? Math.min(W, BodyMovin.freeRight() * DPR) : W) - mw, my = top0;
@@ -1438,7 +1440,7 @@ import "./chunk-NWIHTO7D.js";
     }
     const b = boost(), msg = player.y > 0.3 && !player.falling ? "Flap your arms to fly!" : ctl.src !== "none" && b < 0.15 && el > 3 ? "Jog in place to run!" : null;
     if (msg) {
-      const fs = Math.max(16 * DPR, U * 0.042);
+      const fs = BodyMovin.tvFont(Math.max(16 * DPR, U * 0.042), "body", DPR);
       ctx.font = "800 ".concat(fs, "px ").concat(FONT);
       const mw = Math.min(W * 0.9, ctx.measureText(msg).width + fs * 1.6), mh = fs * 1.8, my = H - gap - mh - H * 0.03;
       glass(W / 2 - mw / 2, my, mw, mh);

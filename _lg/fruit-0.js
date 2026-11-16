@@ -8,7 +8,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -980,7 +980,7 @@ import "./chunk-NWIHTO7D.js";
   function sideW(w, h, f = 0.22) {
     return Math.max(w * f, Math.min(w, h) * 0.34);
   }
-  const font = (wt, px) => "".concat(wt, " ").concat(Math.round(px), "px ").concat(FONT);
+  const font = (wt, px, role) => BodyMovin.font(wt, Math.round(px), role || "body", DPR, FONT);
   function rgba(hex, a) {
     const n = parseInt(hex.slice(1), 16);
     return "rgba(".concat(n >> 16, ",").concat(n >> 8 & 255, ",").concat(n & 255, ",").concat(clamp(a, 0, 1), ")");
@@ -1517,7 +1517,7 @@ import "./chunk-NWIHTO7D.js";
     const S = UI(), left = Math.max(0, ROUND - (now - roundStart) / 1e3), low = left < 10;
     homeBtn();
     const storming = now < stormUntil, ready = !!stormReadyAt, pulse2 = 0.5 + 0.5 * Math.sin(now / 110);
-    const sw = Math.max(130 * DPR, S.vm * 20), sx = Math.min(W - S.L, BodyMovin.freeRight ? Math.min(W, BodyMovin.freeRight() * DPR) : W) - sw, sy = S.T, shh = S.Hh;
+    const sw = Math.max(130 * DPR, S.vm * (window.BP_TV ? 27 : 20)), sx = Math.min(W - S.L, BodyMovin.freeRight ? Math.min(W, BodyMovin.freeRight() * DPR) : W) - sw, sy = S.T, shh = S.Hh;
     glass(sx, sy, sw, shh);
     tipAvoid.push({ x: sx / DPR, y: sy / DPR, w: sw / DPR, h: shh / DPR });
     const fillK = storming ? (stormUntil - now) / 5500 : stormMeter / STORM_FULL;
@@ -1539,11 +1539,11 @@ import "./chunk-NWIHTO7D.js";
     ctx.fillStyle = "#fff";
     ctx.fillText(storming ? "STORM x2" : ready ? "JUMP!" : "JUICE STORM", sx + sw / 2, sy + shh / 2 + DPR);
     ctx.restore();
-    const ph = S.Hh * 1.2, sf = ph * 0.62 * (1 + 0.12 * scoreBump), tf = S.fs * 1.1;
+    const ph = Math.max(S.Hh * 1.2, BodyMovin.tvFont(S.Hh * 1.2 * 0.62, "score", DPR) / 0.62), sf = ph * 0.62 * (1 + 0.12 * scoreBump), tf = BodyMovin.tvFont(S.fs * 1.1, "score", DPR);
     ctx.save();
-    ctx.font = font(900, ph * 0.62);
+    ctx.font = font(900, ph * 0.62 * (window.BP_TV ? 1.12 : 1), "score");
     const scw = Math.max(ctx.measureText(String(score)).width, ph * 0.9);
-    ctx.font = font(800, tf);
+    ctx.font = font(800, tf, "score");
     const tws = ctx.measureText("0:00").width;
     ctx.restore();
     const pw = S.Hh * 0.5 + tws + S.Hh * 0.6 + scw + S.Hh * 0.5;
@@ -1558,11 +1558,11 @@ import "./chunk-NWIHTO7D.js";
     ctx.save();
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.font = font(800, tf);
+    ctx.font = font(800, tf, "score");
     ctx.fillStyle = low ? "rgb(255,".concat(Math.round(110 + 80 * pulse2), ",90)") : "#ffcf5a";
     ctx.fillText(tt, px + S.Hh * 0.5, py + ph / 2 + DPR);
     ctx.textAlign = "right";
-    ctx.font = font(900, sf);
+    ctx.font = font(900, sf, "score");
     ctx.fillStyle = scoreBump > 0.3 ? "#ffe680" : "#ffffff";
     ctx.fillText(String(score), px + pw - S.Hh * 0.5, py + ph / 2 + DPR);
     ctx.restore();

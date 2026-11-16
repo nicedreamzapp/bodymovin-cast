@@ -6,7 +6,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -1147,7 +1147,7 @@ import "./chunk-NWIHTO7D.js";
     return { lines, px, w: Math.min(mw, maxW), h: lines.length * px * 1.1 };
   }
   function sidePx(w, h) {
-    return Math.min(Math.min(w, h) * 0.052, w * 0.042);
+    return BodyMovin.tvFont(Math.min(Math.min(w, h) * 0.052, w * 0.042), "body");
   }
   function sideW(w, h, f = 0.22) {
     return Math.max(w * f, Math.min(w, h) * 0.34);
@@ -1197,6 +1197,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.drawImage(sp.c, x - (sp.pad + ox) * k, y - sp.ly * k, sp.c.width * k, sp.c.height * k);
   }
   function label(text, x, y, px, col = "#fff", wt = 800, align = "center") {
+    px = BodyMovin.tvFont(px, "body", DPR);
     if (TVM) return labelSprite(String(text), x, y, px, col, wt, align);
     ctx.font = font(wt, px);
     ctx.textAlign = align;
@@ -1510,7 +1511,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.strokeStyle = hot ? "rgba(255,225,160,".concat(0.8 + 0.2 * pulse, ")") : "rgba(255,255,255,0.55)";
     ctx.stroke(path);
     ctx.fillStyle = "#fff";
-    ctx.font = font(800, b.h * 0.42);
+    ctx.font = font(800, BodyMovin.tvFont(b.h * 0.42, "body", DPR));
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + b.h * 0.02);
@@ -1813,9 +1814,10 @@ import "./chunk-NWIHTO7D.js";
   }
   function drawHud(now) {
     const left = Math.max(0, ROUND - (now - roundStart) / 1e3);
-    const sph = Math.min(U * 0.075, H * 0.095 - U * 0.018);
+    let sph = Math.min(U * 0.075, H * 0.095 - U * 0.018);
+    sph = Math.max(sph, BodyMovin.tvFont(sph * 0.72, "score", DPR) / 0.72);
     panel(W / 2 - U * 0.14, U * 0.018, U * 0.28, sph, sph / 2, 0.32);
-    label(String(score), W / 2, U * 0.018 + sph * 0.53, sph * 0.72 * (1 + 0.12 * scoreBump), scoreBump > 0.3 ? "#dff6ff" : "#ffffff", 900);
+    label(String(score), W / 2, U * 0.018 + sph * 0.53, BodyMovin.tvFont(sph * 0.72, "score", DPR) * (1 + 0.12 * scoreBump), scoreBump > 0.3 ? "#dff6ff" : "#ffffff", 900);
     if (streak >= 2 && streakCol >= 0) {
       const c = COLORS[streakCol], m = Math.min(5, streak), cy = U * 0.19, txt = "".concat(c.name, "  x").concat(m);
       ctx.font = font(900, U * 0.042);
@@ -1832,7 +1834,7 @@ import "./chunk-NWIHTO7D.js";
       ctx.fill();
       label(txt, W / 2 - w / 2 + U * 0.04 + cr + U * 0.015, cy + U * 2e-3, U * 0.042, c.css, 900, "left");
     }
-    const tr = U * 0.05, tx = Math.min(W - U * 0.1, (BodyMovin.freeRight ? BodyMovin.freeRight() * DPR : W) - tr * 1.25), ty = U * 0.025 + tr * 1.25, low = left < 10, pulse = low ? 0.5 + 0.5 * Math.sin(now / 150) : 0;
+    const tfs = BodyMovin.tvFont(U * 0.045, "score", DPR), tr = Math.max(U * 0.05, tfs * 0.95), tx = Math.min(W - U * 0.1, (BodyMovin.freeRight ? BodyMovin.freeRight() * DPR : W) - tr * 1.25), ty = U * 0.025 + tr * 1.25, low = left < 10, pulse = low ? 0.5 + 0.5 * Math.sin(now / 150) : 0;
     ctx.save();
     ctx.fillStyle = "rgba(12,16,10,0.35)";
     ctx.beginPath();
@@ -1849,7 +1851,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.arc(tx, ty, tr, -Math.PI / 2, -Math.PI / 2 + TAU * (left / ROUND));
     ctx.stroke();
     ctx.restore();
-    label(String(Math.ceil(left)), tx, ty + U * 3e-3, U * 0.045, "#ffffff", 800);
+    label(String(Math.ceil(left)), tx, ty + U * 3e-3, tfs, "#ffffff", 800);
     if (!(BodyMovin.sysMode && BodyMovin.sysMode() === "play")) button("home", "← HOME", U * 0.03, U * 0.035, U * 0.24, U * 0.085, { small: true, ms: 1e3, action: goHome });
   }
   function drawEnd(now) {

@@ -27,7 +27,7 @@ import {
   shake,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import {
   mergeGeometries
@@ -2032,7 +2032,7 @@ import "./chunk-NWIHTO7D.js";
     }
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = "#fff";
-    ctx.font = "700 ".concat(h * 0.4, "px ").concat(FONT);
+    ctx.font = "700 ".concat(BodyMovin.tvFont(h * 0.4, "body", DPR), "px ").concat(FONT);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, x + w / 2, y + h / 2 + h * 0.02);
@@ -2481,6 +2481,7 @@ import "./chunk-NWIHTO7D.js";
     return w;
   }
   function txt(s, x, y, sz, col = "#fff", weight = 800, align = "center", glow = null, maxW = W * 0.92) {
+    sz = BodyMovin.tvFont(sz, "body", DPR);
     if (TVM) sz = Math.round(sz);
     const f = "".concat(weight, " ").concat(sz, "px ").concat(FONT);
     ctx.save();
@@ -2517,7 +2518,8 @@ import "./chunk-NWIHTO7D.js";
   }
   function drawHUD(now, el) {
     const left = Math.max(0, ROUND - el), row = sysRow(), gap = Math.max(8 * DPR, U * 0.015);
-    const ph = clamp(U * 0.085, 40 * DPR, 80 * DPR), tStr = Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2, "0");
+    let ph = clamp(U * 0.085, 40 * DPR, 80 * DPR), tStr = Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2, "0");
+    ph = Math.max(ph, BodyMovin.tvFont(ph * 0.6, "score", DPR) / 0.6);
     const f9 = "900 ".concat(ph * 0.6, "px ").concat(FONT), f8 = "800 ".concat(ph * 0.44, "px ").concat(FONT);
     const sw = Math.max(mtw(f9, "0000"), mtw(f9, score.toLocaleString()));
     const tw = mtw(f8, "0:00");
@@ -2545,7 +2547,7 @@ import "./chunk-NWIHTO7D.js";
     }
     const n = nxt || cur;
     if (n) {
-      const nh = ph * 0.8, label = "Next: " + MOVES[n.kind].label.charAt(0) + MOVES[n.kind].label.slice(1).toLowerCase();
+      const nh = Math.max(ph * 0.8, BodyMovin.tvFont(ph * 0.8 * 0.4, "body", DPR) / 0.4), label = "Next: " + MOVES[n.kind].label.charAt(0) + MOVES[n.kind].label.slice(1).toLowerCase();
       ctx.font = "800 ".concat(nh * 0.4, "px ").concat(FONT);
       const nw = mtw("800 ".concat(nh * 0.4, "px ").concat(FONT), label) + nh * 1.5;
       let nx = Math.min(W - gap, BodyMovin.freeRight ? BodyMovin.freeRight() * DPR : W) - nw, ny = row.top;

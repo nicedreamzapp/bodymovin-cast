@@ -28,7 +28,7 @@ import {
   setup,
   state,
   sun
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -970,7 +970,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.roundRect(x, y, w, h, rad);
     ctx.stroke();
     ctx.fillStyle = "#fff";
-    ctx.font = "800 ".concat(h * 0.42, "px system-ui, -apple-system, sans-serif");
+    ctx.font = BodyMovin.font(800, h * 0.42, "body", 1, "system-ui, -apple-system, sans-serif");
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, x + w / 2, y + h / 2 + h * 0.02);
@@ -1028,6 +1028,7 @@ import "./chunk-NWIHTO7D.js";
     return Math.max(w * f, Math.min(w, h) * 0.34);
   }
   function txt(s, x, y, size, col = "#fff", align = "center", weight = 800, glow, maxW = W * 0.92) {
+    size = BodyMovin.tvFont(size, "body", 1);
     ctx.font = "".concat(weight, " ").concat(size, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
@@ -1606,20 +1607,21 @@ import "./chunk-NWIHTO7D.js";
         ctx.restore();
       }
       G.target = G.targets[0] || null;
-      const row = BP.uiRow(), gap = Math.max(8, S * 0.015), ph = clamp(S * 0.1, 40, 96), top0 = row.bottom - Math.max(38, S * 0.058);
+      const row = BP.uiRow(), gap = Math.max(8, S * 0.015), ph = Math.max(clamp(S * 0.1, 40, 96), BodyMovin.tvFont(clamp(S * 0.1, 40, 96) * 0.6, "score", 1) / 0.6), top0 = row.bottom - Math.max(38, S * 0.058);
       const tl = Math.ceil(G.timeLeft), low = G.timeLeft < 10, tStr = "".concat(Math.floor(tl / 60), ":").concat(String(tl % 60).padStart(2, "0"));
+      const tfs = window.BP_TV ? ph * 0.6 : ph * 0.44;
       ctx.font = "900 ".concat(ph * 0.6, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
       const sw = Math.max(ctx.measureText("0000").width, ctx.measureText(String(G.score)).width);
-      ctx.font = "800 ".concat(ph * 0.44, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+      ctx.font = "800 ".concat(tfs, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
       const tw = ctx.measureText("0:00").width;
       const pw = tw + sw + ph * 1.5, px = W / 2 - pw / 2, py = Math.max(top0, BP.uiBelow(px));
       pill(px, py, pw, ph);
       hudRects = [{ x: px, y: py, w: pw, h: ph }];
-      txt(tStr, px + ph * 0.5 + tw / 2, py + ph / 2, ph * 0.44, low ? "#ff8a8a" : "#cfe8ff", "center", 800);
+      txt(tStr, px + ph * 0.5 + tw / 2, py + ph / 2, tfs, low ? "#ff8a8a" : "#cfe8ff", "center", 800);
       txt(String(G.score), px + pw - ph * 0.5 - sw / 2, py + ph / 2, ph * 0.6, "#fff", "center", 900, "#3fb8ff");
       if (G.streak >= 2) {
         const sh = ph * 0.7, label = "".concat(G.streak, " IN A ROW");
-        ctx.font = "800 ".concat(sh * 0.42, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+        ctx.font = "800 ".concat(BodyMovin.tvFont(sh * 0.42, "body", 1), 'px system-ui, -apple-system, "Segoe UI", sans-serif');
         const sw2 = ctx.measureText(label).width + sh * 0.9;
         let sx = W - gap - sw2, sy = top0;
         const mb = document.getElementById("bp-music"), mr = mb && getComputedStyle(mb).display !== "none" ? mb.getBoundingClientRect() : null;
@@ -1664,7 +1666,7 @@ import "./chunk-NWIHTO7D.js";
       ctx.save();
       ctx.globalAlpha = Math.max(0, a);
       const x0 = W * 0.025;
-      const L = sideLines(p.text, sidePx(W, H) * (0.75 + 0.25 * k), sideW(W, H, 0.22), (px) => "900 ".concat(px, 'px system-ui, -apple-system, "Segoe UI", sans-serif'));
+      const L = sideLines(p.text, sidePx(W, H) * (0.75 + 0.25 * k), sideW(W, H, 0.22), (px) => BodyMovin.font(900, px, "body", 1, 'system-ui, -apple-system, "Segoe UI", sans-serif'));
       const pr = G.state === "play" && hudRects[0], y = (pr && x0 + L.w > pr.x ? Math.max(H * 0.19, pr.y + pr.h + L.px * 0.8) : H * 0.19) - p.t * S * 0.03;
       if (G.state === "play") hudRects.push({ x: x0, y: y - L.px * 0.6, w: L.w, h: L.h });
       {

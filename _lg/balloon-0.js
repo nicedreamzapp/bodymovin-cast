@@ -6,7 +6,7 @@ import {
   setup,
   shake,
   state
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -657,7 +657,7 @@ import "./chunk-NWIHTO7D.js";
     ctx.roundRect(x, y, w, h, rad);
     ctx.stroke();
     ctx.fillStyle = "#fff";
-    ctx.font = "800 ".concat(fsz || h * 0.42, "px system-ui, -apple-system, sans-serif");
+    ctx.font = BP.font(800, fsz || h * 0.42, "body", 1, "system-ui, -apple-system, sans-serif");
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, x + w / 2, y + h / 2 + h * 0.02);
@@ -688,7 +688,7 @@ import "./chunk-NWIHTO7D.js";
     }
   }
   function txt(s, x, y, size, col = "#fff", align = "center", weight = 800, glow) {
-    ctx.font = "".concat(weight, " ").concat(size, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
+    ctx.font = BP.font(weight, size, "body", 1, 'system-ui, -apple-system, "Segoe UI", sans-serif');
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
     if (glow) {
@@ -721,7 +721,7 @@ import "./chunk-NWIHTO7D.js";
     return { lines, px, w: Math.min(mw, maxW), h: lines.length * px * 1.1 };
   }
   function sidePx(w, h) {
-    return Math.min(Math.min(w, h) * 0.052, w * 0.042);
+    return BodyMovin.tvFont(Math.min(Math.min(w, h) * 0.052, w * 0.042), "body");
   }
   function sideW(w, h, f = 0.22) {
     return Math.max(w * f, Math.min(w, h) * 0.34);
@@ -1014,7 +1014,7 @@ import "./chunk-NWIHTO7D.js";
   let tipAvoid = [];
   function ui() {
     const vmin = S / 100, T = Math.max(10, 1.8 * vmin), Hh = Math.max(36, 5.6 * vmin), Wb = Math.max(108, 15 * vmin), Gp = Math.max(8, 1.2 * vmin);
-    return { T, L: T, Hh, Wb, G: Gp, fs: Math.max(14, 1.9 * vmin), sysRight: T + 2 * Wb + 2 * Gp + Hh };
+    return { T, L: T, Hh, Wb, G: Gp, fs: BP.tvFont(Math.max(14, 1.9 * vmin), "body"), sysRight: T + 2 * Wb + 2 * Gp + Hh };
   }
   function homeButton(now) {
     if (BodyMovin.sysMode && BodyMovin.sysMode() === "play") return;
@@ -1040,8 +1040,8 @@ import "./chunk-NWIHTO7D.js";
           ctx.stroke();
         }
       }
-      const u = ui(), ph = u.Hh, fs = Math.max(u.fs, ph * 0.5), tl = Math.ceil(G.timeLeft), tTxt = "".concat(Math.floor(tl / 60), ":").concat(String(tl % 60).padStart(2, "0"));
-      ctx.font = "900 ".concat(fs, "px system-ui, -apple-system, sans-serif");
+      const u = ui(), fs = BP.tvFont(Math.max(u.fs, u.Hh * 0.5), "score"), ph = Math.max(u.Hh, fs * 1.8), tl = Math.ceil(G.timeLeft), tTxt = "".concat(Math.floor(tl / 60), ":").concat(String(tl % 60).padStart(2, "0"));
+      ctx.font = BP.font(900, fs, "score", 1, "system-ui, -apple-system, sans-serif");
       const tw = ctx.measureText(tTxt).width, sw = Math.max(ctx.measureText(String(G.score)).width, ctx.measureText("0000").width);
       const pw = tw + sw + fs * 3.2, px = W / 2 - pw / 2, py = px >= u.sysRight + u.G ? u.T : u.T + u.Hh + u.G;
       pill(px, py, pw, ph);
@@ -1052,7 +1052,7 @@ import "./chunk-NWIHTO7D.js";
       txt(String(G.score), px + fs * 2.3 + tw + sw / 2, py + ph / 2, fs, "#fff", "center", 900);
       if (G.streak > 1) {
         const st = "".concat(G.streak, " in a row");
-        ctx.font = "800 ".concat(fs, "px system-ui, -apple-system, sans-serif");
+        ctx.font = BP.font(800, fs, "body", 1, "system-ui, -apple-system, sans-serif");
         const bw2 = ctx.measureText(st).width + fs * 1.6, bx2 = Math.min(W - u.L, BP.freeRight ? BP.freeRight() : W) - bw2;
         const by2 = bx2 < (py === u.T ? px + pw : u.sysRight) + u.G ? Math.max(py, u.T + u.Hh) + u.Hh + u.G : u.T;
         pill(bx2, by2, bw2, ph);
@@ -1061,8 +1061,8 @@ import "./chunk-NWIHTO7D.js";
       }
       const ready = G.gust >= 1, hint = ready ? "Jump for a gust!" : "";
       if (hint && !popups.length) {
-        const hf = Math.max(u.fs, S * 0.03);
-        ctx.font = "800 ".concat(hf, "px system-ui, -apple-system, sans-serif");
+        const hf = BP.tvFont(Math.max(u.fs, S * 0.03), "body");
+        ctx.font = BP.font(800, hf, "body", 1, "system-ui, -apple-system, sans-serif");
         const hw = Math.min(W - u.L * 2, ctx.measureText(hint).width + hf * 1.6), hh = hf * 2, hy = H - hh - u.T;
         tipAvoid.push({ x: W / 2 - hw / 2, y: hy, w: hw, h: hh });
         ctx.save();
@@ -1123,7 +1123,7 @@ import "./chunk-NWIHTO7D.js";
       ctx.save();
       ctx.globalAlpha = Math.max(0, a);
       const y = H * 0.34 - p.t * S * 0.04, x0 = W * 0.025;
-      const L = sideLines(p.text, sidePx(W, H) * (0.75 + 0.25 * k), sideW(W, H, 0.22), (px) => "900 ".concat(px, "px system-ui, -apple-system, sans-serif"));
+      const L = sideLines(p.text, sidePx(W, H) * (0.75 + 0.25 * k), sideW(W, H, 0.22), (px) => BP.font(900, px, "body", 1, "system-ui, -apple-system, sans-serif"));
       tipAvoid.push({ x: x0, y: y - L.px * 0.6, w: L.w, h: L.h });
       L.lines.forEach((l, j) => {
         const ly = y + j * L.px * 1.1;

@@ -11,7 +11,7 @@ import {
   setup,
   shake,
   state
-} from "./chunk-5EPBUA75.js";
+} from "./chunk-K7AZA2UN.js";
 import "./chunk-CPYHHAA5.js";
 import "./chunk-GEQJXPAR.js";
 import "./chunk-UBB4M7UR.js";
@@ -2010,6 +2010,7 @@ function createAreaLightMaterial(intensity) {
     showTip("Mothership destroyed!  +".concat(bonus * (G.hardcore ? 2 : 1)));
   }
   function txt(s, x, y, size, col = "#fff", align = "center", weight = 800, glow, maxW = W * 0.92) {
+    size = BodyMovin.tvFont(size, "body");
     ctx.font = "".concat(weight, " ").concat(size, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     ctx.textAlign = align;
     ctx.textBaseline = "middle";
@@ -2398,7 +2399,9 @@ function createAreaLightMaterial(intensity) {
       G._noAimTip = now;
       showTip("Raise a hand and point it at a blue rock");
     }
-    const ph = clamp(S * 0.095, 40, 90), boss1 = boss.alive && !boss.dying;
+    let ph = clamp(S * 0.095, 40, 90);
+    ph = Math.max(ph, BodyMovin.tvFont(ph * 0.56, "score") / 0.56);
+    const boss1 = boss.alive && !boss.dying;
     const tl = Math.max(0, Math.ceil(G.timeLeft)), tStr = "".concat(Math.floor(tl / 60), ":").concat(String(tl % 60).padStart(2, "0"));
     ctx.font = "900 ".concat(ph * 0.56, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     const scw = Math.max(ctx.measureText("00000").width, ctx.measureText(String(G.score)).width);
@@ -2478,7 +2481,7 @@ function createAreaLightMaterial(intensity) {
       G.tip = null;
       return;
     }
-    const L = laneGeom(), fs = clamp(L.tipH * 0.5, 15, 30), maxW = Math.min(W * 0.8, W - 2 * Math.max(70, S * 0.16));
+    const L = laneGeom(), fs = BodyMovin.tvFont(clamp(L.tipH * 0.5, 15, 30), "body"), maxW = Math.min(W * 0.8, W - 2 * Math.max(70, S * 0.16));
     ctx.font = "800 ".concat(fs, 'px system-ui, -apple-system, "Segoe UI", sans-serif');
     const tw = Math.min(maxW, ctx.measureText(tip.text).width);
     const pw = tw + fs * 1.6, x = W / 2 - pw / 2, y = L.tipY;
