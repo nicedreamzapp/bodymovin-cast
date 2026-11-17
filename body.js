@@ -4,6 +4,12 @@
     if (/[?&]app=1(&|$)/.test(location.search)) sessionStorage.bp_phoneui = "1";
     if (/[?&]tv=1(&|$)/.test(location.search)) sessionStorage.removeItem("bp_phoneui");
     window.BP_PHONEUI = sessionStorage.bp_phoneui === "1";
+    try {
+      const ts = document.createElement("style");
+      ts.textContent = "html{-webkit-text-size-adjust:100%;text-size-adjust:100%}";
+      (document.head || document.documentElement).appendChild(ts);
+    } catch (_) {
+    }
     if (window.BP_PHONEUI) {
       document.documentElement.classList.add("bp-phone");
       const st = document.createElement("style");

@@ -23,7 +23,10 @@
        TV -> phone  {"type":"speed","mode":"phone"|"tv",...}  "tv" = the last resort below: this page runs the game
      11/16: stream mode is the only mode the phone app asks for. No video (or a frozen one, 3 failed connections, a
      rejected offer) first says so on screen and asks the phone again; only after 3 such rounds, or on a Chromecast
-     without WebRTC, does this page run the game itself (the phone then sends body frames). A plain {"room"} (no
+     without WebRTC, may this page run the game itself (the phone then sends body frames), and 11/16 night (Matt's Vizio
+     D32f-G1, a weak Chromecast-built-in TV chip) only if the same ~2.5 s WebGL check as view.html measures 48+ frames a
+     second here. Slower: no game on this chip; the TV says it is too slow and to use an HDMI cable, AirPlay if it has
+     it, or a Fire TV Stick / computer browser, and the phone gets {"type":"speed","mode":"slow"} and says the same. A plain {"room"} (no
      "stream") still opens the game here, only for phone apps from before 11/16.
      WHY AN IFRAME: the game moves between pages (home -> bowling.html -> home); if this document navigated away the
      Cast SDK and the sender channel would go with it. Frames go into the iframe with postMessage (body.js CAST FEED). -->
@@ -32,7 +35,10 @@
   #splash { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   #splash h1 { margin: 0; font-weight: 200; letter-spacing: .3em; font-size: 6vmin; }
   #splash h1 b { font-weight: 800; color: #ff9be6; }
-  #splash p { margin-top: 3vmin; font-size: 3vmin; color: #ffffffb0; }
+  #splash p { margin-top: 3vmin; font-size: 3vmin; color: #ffffffb0; max-width: 80vw; }
+  #splash p.big { font-size: 5vmin; font-weight: 800; color: #fff; }
+  #splash small { display: block; margin-top: 2vmin; font-size: 3vmin; font-weight: 500; color: #ffffffb0; }
+  #bench { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0.25; display: none; }
   #game { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: none; background: #05040b; }
   body.on #game { display: block; } body.on #splash { display: none; }
   #v { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: none; }
@@ -41,6 +47,7 @@
 </head>
 <body>
 <div id="splash"><h1>BODY <b>MOVIN'</b></h1><p id="msg">Getting ready… keep your phone open on Body Movin'</p></div>
+<canvas id="bench"></canvas>
 <iframe id="game" allow="autoplay; fullscreen" title="Body Movin'"></iframe>
 <video id="v" autoplay muted playsinline></video>
 <script>window.BP_TV = true; try { sessionStorage.bp_tv = '1'; } catch (e) {}</script>
@@ -99,6 +106,12 @@
       if (fresh) toPhoneStream({ type: 'speed', mode: 'tv', why: 'picked', fps: -1, screen: 'chromecast' });
       return;
     }
+    if (checking) return;                                  // the speed check is running: its answer goes to this sender
+    if (tooSlow) {                                         // too slow to run the game: a new session tries the picture again
+      if (!fresh) { toPhoneStream(slowMsg); return; }
+      tooSlow = false; rounds = 0;
+      say('Your phone is running the game…', 'The picture starts in a moment');
+    }
     if (streaming) { if (fresh) { rtcFails = 0; want(); armFallback(); } return; }   // a re-cast: the new session's video
     streaming = st.stream = true;
     if (frame.getAttribute('src')) { frame.src = 'about:blank'; room = null; document.body.classList.remove('on'); }   // a TV-run game from an earlier cast stops
@@ -128,7 +141,7 @@
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     gotVideo = false; st.via = 'waiting';
     document.body.classList.remove('video');
-    document.getElementById('msg').textContent = text;
+    var p = document.getElementById('msg'); p.className = ''; p.textContent = text;
   }
   var rounds = 0;                                         // retry rounds without a picture (a picture resets it)
   function retry() {
@@ -137,16 +150,95 @@
     rtcFails = 0;
     setTimeout(function () { if (streaming && !pc) { want(); armFallback(); } }, 3000);
   }
-  // LAST RESORT (no WebRTC, or 3 rounds without a picture): this page runs the game, the phone sends body frames
+  // LAST RESORT (no WebRTC, or 3 rounds without a picture): this page runs the game, the phone sends body frames,
+  // but only on a chip that measures itself fast enough (48+ fps, like view.html); a weak TV chip (Matt's Vizio) never
+  // runs the 3D game: it says what to use instead
+  var FAST_FPS = 48, checking = false, tooSlow = false;
+  var SLOW_TEXT = 'This TV is too slow to run the game';
+  var slowMsg = { type: 'speed', mode: 'slow', why: 'slow', fps: -1, screen: 'chromecast', text: SLOW_TEXT };
   function runHere() {
-    if (!streaming) return;
+    if (!streaming || checking) return;
     clearTimeout(fallbackTimer);
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     toPhoneStream({ type: 'rtc', bye: true });
+    document.body.classList.remove('video'); gotVideo = false;
+    say('Checking how fast this TV is…', 'Just a moment');
+    checking = true; st.via = 'checking';
+    bench(function (fps, renderer) {
+      checking = false; note('speed ' + fps + ' fps ' + renderer);
+      if (!streaming || gotVideo === true) return;            // gone, or the picture came after all
+      if (fps >= FAST_FPS) { gameHere(); return; }
+      tooSlow = true; st.via = 'slow';
+      slowMsg.fps = fps; slowMsg.renderer = renderer;
+      toPhoneStream(slowMsg);
+      say(SLOW_TEXT, 'Use an HDMI cable from your phone, AirPlay if this TV has it, or a Fire TV Stick or computer browser');
+    });
+  }
+  function say(a, b) {
+    var p = document.getElementById('msg'); p.className = 'big'; p.innerHTML = ''; p.appendChild(document.createTextNode(a));
+    if (b) { var sm = document.createElement('small'); sm.appendChild(document.createTextNode(b)); p.appendChild(sm); }
+  }
+  function gameHere() {
     toPhoneStream({ type: 'speed', mode: 'tv', why: 'picked', fps: -1, screen: 'chromecast' });
     streaming = st.stream = false; gotVideo = null; st.via = 'game';
     document.body.classList.remove('video');
     var r = room; room = null; openRoom(r);
+  }
+  // the speed check (same scene as view.html's): a lit 3D scene about as heavy as a game scene, full screen, ~2.5 s.
+  // window.__bmBenchFps (tests only) answers it without drawing
+  function bench(done) {
+    if (typeof window.__bmBenchFps === 'number') { setTimeout(function () { done(window.__bmBenchFps, 'test'); }, 50); return; }
+    var c = document.getElementById('bench'), dpr = window.devicePixelRatio || 1;
+    c.style.display = 'block';
+    c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+    var gl = null;
+    try { gl = c.getContext('webgl', { antialias: true }) || c.getContext('experimental-webgl'); } catch (e) {}
+    if (!gl) { c.style.display = 'none'; done(0, 'no WebGL'); return; }
+    var renderer = '';
+    try { var dbg = gl.getExtension('WEBGL_debug_renderer_info'); renderer = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) {}
+    function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    var p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec3 a;attribute vec3 n;uniform float t;varying vec3 vn;varying vec3 vp;' +
+      'void main(){float c=cos(t),s=sin(t);vec3 q=vec3(c*a.x+s*a.z,a.y,-s*a.x+c*a.z);vn=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);' +
+      'vp=q;gl_Position=vec4(q.x*0.9,q.y*0.9,q.z*0.1+0.5,1.0);}'));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vn;varying vec3 vp;uniform float t;' +
+      'void main(){vec3 n=normalize(vn);vec3 col=vec3(0.0);for(int i=0;i<6;i++){float fi=float(i);' +
+      'vec3 l=normalize(vec3(sin(t+fi),0.6,cos(t*0.7+fi)));vec3 h=normalize(l+vec3(0.0,0.0,1.0));' +
+      'col+=vec3(0.5+0.08*fi,0.4,0.9-0.1*fi)*max(dot(n,l),0.0)*0.25+pow(max(dot(n,h),0.0),32.0)*0.15;}' +
+      'gl_FragColor=vec4(col+0.05*sin(vp*20.0),1.0);}'));
+    gl.linkProgram(p); gl.useProgram(p);
+    var N = 40, verts = [], F = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+      var cx = (i / (N - 1)) * 2 - 1, cy = (j / (N - 1)) * 2 - 1, cz = Math.sin(i * 0.7 + j * 0.3) * 0.5, r = 0.022;
+      for (var f = 0; f < 6; f++) {
+        var nn = F[f], u = nn[0] ? [0,1,0] : [1,0,0], w = [nn[1]*u[2]-nn[2]*u[1], nn[2]*u[0]-nn[0]*u[2], nn[0]*u[1]-nn[1]*u[0]];
+        var pts = [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+        for (var k = 0; k < 6; k++) {
+          var a = pts[k][0], b = pts[k][1];
+          verts.push(cx + r * (nn[0] + a*u[0] + b*w[0]), cy + r * (nn[1] + a*u[1] + b*w[1]), cz + r * (nn[2] + a*u[2] + b*w[2]), nn[0], nn[1], nn[2]);
+        }
+      }
+    }
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    var la = gl.getAttribLocation(p, 'a'), ln = gl.getAttribLocation(p, 'n'), lt = gl.getUniformLocation(p, 't');
+    gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(ln); gl.vertexAttribPointer(ln, 3, gl.FLOAT, false, 24, 12);
+    gl.enable(gl.DEPTH_TEST); gl.viewport(0, 0, c.width, c.height);
+    var count = verts.length / 6, t0 = 0, frames = 0, WARM = 500, RUN = 2500;
+    function frame(now) {
+      if (!t0) t0 = now;
+      var el = now - t0;
+      gl.clearColor(0.02, 0.02, 0.06, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform1f(lt, el / 1000);
+      for (var pass = 0; pass < 3; pass++) gl.drawArrays(gl.TRIANGLES, 0, count);
+      if (el > WARM) frames++;
+      if (el < WARM + RUN) { requestAnimationFrame(frame); return; }
+      var fps = Math.round(frames / (RUN / 1000) * 10) / 10;
+      c.style.display = 'none';
+      try { gl.deleteBuffer(buf); var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch (e) {}
+      done(fps, renderer);
+    }
+    requestAnimationFrame(frame);
   }
   function onRtc(m) {
     if (!streaming) return;
@@ -189,7 +281,7 @@
   video.addEventListener('playing', function () {
     if (!streaming) return;
     if (!gotVideo) note('video playing ' + video.videoWidth + 'x' + video.videoHeight);
-    gotVideo = true; rounds = 0; clearTimeout(fallbackTimer); st.via = 'video';
+    gotVideo = true; rounds = 0; tooSlow = false; clearTimeout(fallbackTimer); st.via = 'video';
     document.body.classList.add('video');
   });
 

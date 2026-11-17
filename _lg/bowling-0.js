@@ -2,6 +2,13 @@ import {
   Reflector
 } from "./chunk-WTUFNU2L.js";
 import {
+  PROFILE_IN,
+  World,
+  bowlphys_exports,
+  planRelease,
+  rollPath
+} from "./chunk-EEDQ6L5O.js";
+import {
   create as create3
 } from "./chunk-6IMGWI3W.js";
 import {
@@ -78,13 +85,8 @@ import "./chunk-NWIHTO7D.js";
   };
   let seed = 12345;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const LANE_W = 1.054, LH = LANE_W / 2, GUT_W = 0.235, LANE_L = 18.288, HEAD_Z = -LANE_L;
-  const DECK_END = HEAD_Z - 0.95, LANE_TOTAL = LANE_L + 0.95, PIT_Y = -0.42, BACK_Z = DECK_END - 0.75;
-  const PITCH = LANE_W + 2 * GUT_W + 0.12, WALL_X = LH + GUT_W;
-  const BALL_R = 0.108, BALL_M = 6.8, PIN_H = 0.381, PIN_M = 1.53, PIN_COM = 0.145;
-  const POCKET_X = 0.064, BASE_SPIN = -0.14, START_Z = 0.35;
-  const PS = 0.3048, RS = 0.264;
-  const PIN_SPOTS = [[0, 0], [-PS / 2, -RS], [PS / 2, -RS], [-PS, -2 * RS], [0, -2 * RS], [PS, -2 * RS], [-1.5 * PS, -3 * RS], [-0.5 * PS, -3 * RS], [0.5 * PS, -3 * RS], [1.5 * PS, -3 * RS]].map(([x, d]) => [x, HEAD_Z + d]);
+  const { LANE_W, LH, GUT_W, LANE_L, HEAD_Z, DECK_END, LANE_TOTAL, PIT_Y, BACK_Z, WALL_X, BALL_R, PIN_H, PIN_COM, POCKET_X, START_Z, PIN_SPOTS } = bowlphys_exports;
+  const PITCH = LANE_W + 2 * GUT_W + 0.12;
   const glCanvas = document.createElement("canvas");
   document.getElementById("gl").appendChild(glCanvas);
   const RZ = setup(glCanvas, { fov: 42, near: 0.03, far: 90, tier: QS.has("tier") ? +QS.get("tier") : void 0 });
@@ -212,7 +214,7 @@ import "./chunk-NWIHTO7D.js";
     }
   }
   function laneTexture() {
-    const W = 1024, H = 4096, [c, g] = mkCanvas(W, H), yOf = (d) => (1 - d / LANE_TOTAL) * H, boards = 39, bw = W / boards;
+    const W2 = 1024, H = 4096, [c, g] = mkCanvas(W2, H), yOf = (d) => (1 - d / LANE_TOTAL) * H, boards = 39, bw = W2 / boards;
     for (let i = 0; i < boards; i++) {
       const x0 = i * bw;
       for (const [a, b, k] of [[0, 4.6, "m"], [4.6, LANE_L - 0.85, "p"], [LANE_L - 0.85, LANE_TOTAL, "m"]]) {
@@ -230,14 +232,14 @@ import "./chunk-NWIHTO7D.js";
       g.fillStyle = "rgba(55,30,12,.55)";
       g.fillRect(x0, 0, 1, H);
     }
-    const edge = g.createLinearGradient(0, 0, W, 0);
+    const edge = g.createLinearGradient(0, 0, W2, 0);
     edge.addColorStop(0, "rgba(40,18,6,.28)");
     edge.addColorStop(0.06, "rgba(40,18,6,0)");
     edge.addColorStop(0.94, "rgba(40,18,6,0)");
     edge.addColorStop(1, "rgba(40,18,6,.28)");
     g.fillStyle = edge;
-    g.fillRect(0, 0, W, H);
-    const bx = (b) => W - (b - 0.5) * bw;
+    g.fillRect(0, 0, W2, H);
+    const bx = (b) => W2 - (b - 0.5) * bw;
     g.fillStyle = "rgba(28,14,10,.9)";
     for (const b of [3, 5, 8, 11, 14, 26, 29, 32, 35, 37]) {
       g.beginPath();
@@ -267,18 +269,18 @@ import "./chunk-NWIHTO7D.js";
       g.strokeStyle = "rgba(40,20,10,.7)";
       g.lineWidth = 2;
       g.beginPath();
-      g.ellipse(W / 2 + x / LANE_W * W, yOf(-z), 0.026 / LANE_W * W, 0.026 / LANE_TOTAL * H, 0, 0, 6.283);
+      g.ellipse(W2 / 2 + x / LANE_W * W2, yOf(-z), 0.026 / LANE_W * W2, 0.026 / LANE_TOTAL * H, 0, 0, 6.283);
       g.stroke();
     }
     return tex(c);
   }
   function approachTexture() {
-    const W = 2048, H = 1024, [c, g] = mkCanvas(W, H), wid = 5 * PITCH, len = 5.5, pxm = W / wid, bw = 0.0266 * pxm;
-    for (let x = 0; x < W; x += bw) woodBoards(g, x, bw, 0, H, "m"), g.fillStyle = "rgba(55,30,12,.5)", g.fillRect(x, 0, 1, H);
+    const W2 = 2048, H = 1024, [c, g] = mkCanvas(W2, H), wid = 5 * PITCH, len = 5.5, pxm = W2 / wid, bw = 0.0266 * pxm;
+    for (let x = 0; x < W2; x += bw) woodBoards(g, x, bw, 0, H, "m"), g.fillStyle = "rgba(55,30,12,.5)", g.fillRect(x, 0, 1, H);
     g.fillStyle = "#120808";
-    g.fillRect(0, 0, W, 0.02 * H / len * 1.4);
+    g.fillRect(0, 0, W2, 0.02 * H / len * 1.4);
     for (let k = -2; k <= 2; k++) {
-      const cx = W / 2 + k * PITCH * pxm;
+      const cx = W2 / 2 + k * PITCH * pxm;
       for (const d of [0.3, 3.66, 4.57]) for (const b of [-15, -10, -5, 0, 5, 10, 15]) {
         if (d === 0.3 && Math.abs(b) > 10) continue;
         g.fillStyle = "rgba(25,12,8,.9)";
@@ -290,15 +292,15 @@ import "./chunk-NWIHTO7D.js";
     return tex(c);
   }
   function ballTexture(c1, c2, c3) {
-    const W = 1024, H = 512, [c, g] = mkCanvas(W, H), img = g.createImageData(W, H), d = img.data;
+    const W2 = 1024, H = 512, [c, g] = mkCanvas(W2, H), img = g.createImageData(W2, H), d = img.data;
     for (let y = 0; y < H; y++) {
       const v = y / H * Math.PI, sv = Math.sin(v), cv = Math.cos(v);
-      for (let x = 0; x < W; x++) {
-        const u = x / W * Math.PI * 2, px = sv * Math.cos(u), py = cv, pz = sv * Math.sin(u);
+      for (let x = 0; x < W2; x++) {
+        const u = x / W2 * Math.PI * 2, px = sv * Math.cos(u), py = cv, pz = sv * Math.sin(u);
         const n = Math.sin(px * 3.1 + Math.sin(py * 4.3 + pz * 2.2) * 2.4 + Math.sin(pz * 5.1 + px * 1.7) * 1.4);
         const s = 0.5 + 0.5 * Math.sin(n * 3.2 + py * 5 + Math.sin(px * 7) * 0.8);
         const t12 = smooth(0.25, 0.75, s), t22 = smooth(0.82, 0.97, s);
-        const i = (y * W + x) * 4;
+        const i = (y * W2 + x) * 4;
         for (let k = 0; k < 3; k++) d[i + k] = lerp(lerp(c1[k], c2[k], t12), c3[k], t22);
         if (rnd() < 16e-4) {
           d[i] = d[i + 1] = d[i + 2] = 255;
@@ -318,28 +320,28 @@ import "./chunk-NWIHTO7D.js";
       g.ellipse(x, y, r * 1.25, r * 1.25, 0, 0, 6.283);
       g.fill();
     };
-    hole(W * 0.75 - 24, 228, 14);
-    hole(W * 0.75 + 24, 228, 14);
-    hole(W * 0.75, 296, 18);
+    hole(W2 * 0.75 - 24, 228, 14);
+    hole(W2 * 0.75 + 24, 228, 14);
+    hole(W2 * 0.75, 296, 18);
     g.font = "bold italic 40px system-ui";
     g.fillStyle = "rgba(255,230,140,.85)";
     g.textAlign = "center";
-    g.fillText("★ STRIKE ★", W * 0.25, 270);
+    g.fillText("★ STRIKE ★", W2 * 0.25, 270);
     return tex(c);
   }
   function pinTexture() {
-    const W = 256, H = 1024, [c, g] = mkCanvas(W, H), yv = (y) => (1 - y / PIN_H) * H;
+    const W2 = 256, H = 1024, [c, g] = mkCanvas(W2, H), yv = (y) => (1 - y / PIN_H) * H;
     const base = g.createLinearGradient(0, 0, 0, H);
     base.addColorStop(0, "#fbf9f4");
     base.addColorStop(0.9, "#f2eee6");
     base.addColorStop(1, "#b9b3a8");
     g.fillStyle = base;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(0, 0, W2, H);
     g.fillStyle = "#c4121e";
-    g.fillRect(0, yv(0.272), W, yv(0.262) - yv(0.272));
-    g.fillRect(0, yv(0.252), W, yv(0.24) - yv(0.252));
+    g.fillRect(0, yv(0.272), W2, yv(0.262) - yv(0.272));
+    g.fillRect(0, yv(0.252), W2, yv(0.24) - yv(0.252));
     g.save();
-    g.translate(W * 0.25, yv(0.205));
+    g.translate(W2 * 0.25, yv(0.205));
     g.scale(1, 2.2);
     g.fillStyle = "#c4121e";
     g.beginPath();
@@ -356,15 +358,15 @@ import "./chunk-NWIHTO7D.js";
     return tex(c);
   }
   function maskingTexture() {
-    const W = 2048, H = 320, [c, g] = mkCanvas(W, H), pw = W / 5;
+    const W2 = 2048, H = 320, [c, g] = mkCanvas(W2, H), pw = W2 / 5;
     const bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, "#0a0620");
     bg.addColorStop(1, "#170a33");
     g.fillStyle = bg;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(0, 0, W2, H);
     for (let i = 0; i < 260; i++) {
       g.fillStyle = "rgba(255,255,255,".concat(rnd() * 0.5, ")");
-      g.fillRect(rnd() * W, rnd() * H, 1.5, 1.5);
+      g.fillRect(rnd() * W2, rnd() * H, 1.5, 1.5);
     }
     const glow = (col, blur, fn) => {
       g.save();
@@ -433,12 +435,12 @@ import "./chunk-NWIHTO7D.js";
     return tex(c);
   }
   function wallTexture(flip) {
-    const W = 2048, H = 256, [c, g] = mkCanvas(W, H);
+    const W2 = 2048, H = 256, [c, g] = mkCanvas(W2, H);
     const bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, "#080418");
     bg.addColorStop(1, "#14082c");
     g.fillStyle = bg;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(0, 0, W2, H);
     const cols = flip ? ["#3ff0ff", "#8a4dff", "#ff4fd8"] : ["#ff4fd8", "#ffd36b", "#3ff0ff"];
     cols.forEach((col, k) => {
       g.save();
@@ -447,12 +449,12 @@ import "./chunk-NWIHTO7D.js";
       g.strokeStyle = col;
       g.lineWidth = 4;
       g.beginPath();
-      for (let x = 0; x <= W; x += 8) g.lineTo(x, 70 + k * 55 + Math.sin(x * 6e-3 + k * 1.7) * 26 + Math.sin(x * 0.017 + k) * 9);
+      for (let x = 0; x <= W2; x += 8) g.lineTo(x, 70 + k * 55 + Math.sin(x * 6e-3 + k * 1.7) * 26 + Math.sin(x * 0.017 + k) * 9);
       g.stroke();
       g.restore();
     });
     for (let i = 0; i < 26; i++) {
-      const x = rnd() * W, y = 20 + rnd() * 210, r = 6 + rnd() * 12, col = cols[i % 3];
+      const x = rnd() * W2, y = 20 + rnd() * 210, r = 6 + rnd() * 12, col = cols[i % 3];
       g.save();
       g.shadowColor = col;
       g.shadowBlur = 12;
@@ -548,7 +550,8 @@ import "./chunk-NWIHTO7D.js";
   }
   const black = new MeshStandardMaterial({ color: 328456, roughness: 0.95, envMapIntensity: 0.05 });
   add(new BoxGeometry(5 * PITCH + 0.4, 0.05, BACK_Z - DECK_END), black, 0, PIT_Y - 0.025, (DECK_END + BACK_Z) / 2).receiveShadow = true;
-  add(new PlaneGeometry(5 * PITCH + 0.4, 1.3), new MeshStandardMaterial({ color: 656914, roughness: 1 }), 0, 0.2, BACK_Z, {});
+  add(new PlaneGeometry(5 * PITCH + 0.4, 4), new MeshStandardMaterial({ color: 656914, roughness: 1 }), 0, 1.4, BACK_Z, {});
+  add(new BoxGeometry(5 * PITCH + 0.4, 1.72, HEAD_Z + 0.86 - BACK_Z + 0.05), new MeshStandardMaterial({ color: 854546, roughness: 0.9, envMapIntensity: 0.1 }), 0, 1.62 + 0.86, (HEAD_Z + 0.86 + BACK_Z) / 2, {});
   for (let k = -3; k <= 2; k++) {
     const x = (k + 0.5) * PITCH;
     add(new BoxGeometry(0.1, 1.1, BACK_Z - HEAD_Z - 0.6), new MeshStandardMaterial({ color: 723213, roughness: 0.55, envMapIntensity: 0.15 }), x, 0.15, (HEAD_Z + 0.6 + BACK_Z) / 2, { recv: true });
@@ -577,7 +580,7 @@ import "./chunk-NWIHTO7D.js";
     add(new PlaneGeometry(26, 3.3), wallMat, s * (2.5 * PITCH + 0.5), 1.65, -8, { ry: -s * Math.PI / 2, recv: true });
     for (let z = 1; z > HEAD_Z; z -= 4) add(new BoxGeometry(0.06, 0.32, 0.12), sconceMat, s * (2.5 * PITCH + 0.47), 2.1, z);
   }
-  const PROFILE = [[0, 2.03], [0.75, 2.83], [2.25, 3.91], [3.375, 4.51], [4.5, 4.766], [5.875, 4.563], [7.25, 3.703], [8.625, 2.472], [10, 1.797], [10.875, 1.87], [11.75, 2.264], [12.5, 2.51], [13.5, 2.4], [14.3, 1.85], [14.8, 1.05], [15, 0]].map(([y, d]) => new Vector2(d * 0.0254 / 2, y * 0.0254));
+  const PROFILE = PROFILE_IN.map(([y, d]) => new Vector2(d * 0.0254 / 2, y * 0.0254));
   const pinGeo = (() => {
     const pts = new SplineCurve(PROFILE).getPoints(90);
     pts.unshift(new Vector2(0, 0));
@@ -717,322 +720,40 @@ import "./chunk-NWIHTO7D.js";
   scene.add(approachLight);
   const flash = new PointLight(16777215, 0, 3, 2);
   scene.add(flash);
-  const SPH = [[0.055, 0.046], [0.112, 0.0605], [0.168, 0.053], [0.222, 0.034], [0.262, 0.024], [0.312, 0.031], [0.35, 0.026]].map(([y, r]) => ({ o: new Vector3(0, y - PIN_COM, 0), r }));
-  const RING = [];
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * 6.283;
-    RING.push(new Vector3(Math.cos(a) * 0.0245, -PIN_COM, Math.sin(a) * 0.0245));
-  }
-  class Body {
-    constructor(ball2) {
-      this.ball = ball2;
-      this.p = new Vector3();
-      this.q = new Quaternion();
-      this.qi = new Quaternion();
-      this.v = new Vector3();
-      this.w = new Vector3();
-      this.im = 1 / (ball2 ? BALL_M : PIN_M);
-      this.iI = ball2 ? new Vector3() : new Vector3(1 / 0.0165, 1 / 19e-4, 1 / 0.0165);
-      this.awake = false;
-      this.still = 0;
-      this.active = true;
-      this.ground = false;
-      this.wc = SPH.map(() => new Vector3());
-      this.hit = 0;
-    }
-  }
-  const pins = PIN_SPOTS.map(() => new Body(false));
-  const ball = new Body(true);
-  ball.awake = true;
-  ball.wc = [ball.p];
-  const BALL_SPH = [{ r: BALL_R }];
-  const V = () => new Vector3();
-  const t1 = V(), t2 = V(), t3 = V(), vr = V(), Jv = V(), tang = V(), upV = V();
-  const POOL = Array.from({ length: 900 }, () => ({ a: null, b: null, p: V(), n: V(), ra: V(), rb: V(), jt: V(), jn: 0, kN: 0, target: 0, bias: 0, mu: 0 }));
-  let nC = 0;
-  const dyn = (b) => b.ball || b.awake;
-  function invI(b, v, out) {
-    if (b.ball || !b.awake) return out.set(0, 0, 0);
-    out.copy(v).applyQuaternion(b.qi);
-    out.x *= b.iI.x;
-    out.y *= b.iI.y;
-    out.z *= b.iI.z;
-    return out.applyQuaternion(b.q);
-  }
-  function kTerm(c, n) {
-    let k = 0;
-    const a = c.a, b = c.b;
-    if (dyn(a)) {
-      k += a.im;
-      t1.crossVectors(c.ra, n);
-      invI(a, t1, t2);
-      k += t1.dot(t2);
-    }
-    if (b && dyn(b)) {
-      k += b.im;
-      t1.crossVectors(c.rb, n);
-      invI(b, t1, t2);
-      k += t1.dot(t2);
-    }
-    return k;
-  }
-  function relVel(c, out) {
-    const a = c.a, b = c.b;
-    out.crossVectors(a.w, c.ra).add(a.v);
-    if (b) {
-      t3.crossVectors(b.w, c.rb).add(b.v);
-      out.sub(t3);
-    }
-    return out;
-  }
-  function impulse(c, J) {
-    const a = c.a, b = c.b;
-    if (dyn(a)) {
-      a.v.addScaledVector(J, a.im);
-      if (!a.ball) {
-        t1.crossVectors(c.ra, J);
-        invI(a, t1, t2);
-        a.w.add(t2);
-      }
-    }
-    if (b && dyn(b)) {
-      b.v.addScaledVector(J, -b.im);
-      if (!b.ball) {
-        t1.crossVectors(c.rb, J);
-        invI(b, t1, t2);
-        b.w.sub(t2);
-      }
-    }
-  }
-  const events = [];
-  function contact(a, b, px, py, pz, nx, ny, nz, depth, e, mu, dt, kind) {
-    if (nC >= POOL.length) return;
-    const c = POOL[nC++];
-    c.a = a;
-    c.b = b;
-    c.p.set(px, py, pz);
-    c.n.set(nx, ny, nz);
-    c.ra.subVectors(c.p, a.p);
-    if (b) c.rb.subVectors(c.p, b.p);
-    c.jn = 0;
-    c.jt.set(0, 0, 0);
-    c.mu = mu;
-    c.kN = kTerm(c, c.n) || 1e9;
-    const vn = relVel(c, vr).dot(c.n);
-    c.target = vn < -0.35 ? -e * vn : 0;
-    c.bias = Math.min(1.2, 0.22 * Math.max(0, depth - 6e-4) / dt);
-    if (kind && vn < -0.7) events.push([kind, -vn, px, py, pz]);
-  }
-  const groundY = (x, z) => z < DECK_END ? PIT_Y : Math.abs(x) > LH ? -0.075 : 0;
-  function pinEnv(b, dt) {
-    b.ground = false;
-    const pts = b.wc;
-    for (let i = 0; i < SPH.length; i++) {
-      const c = pts[i], r = SPH[i].r, gy = groundY(c.x, c.z);
-      if (c.y - r < gy) {
-        contact(b, null, c.x, gy, c.z, 0, 1, 0, gy - (c.y - r), 0.25, 0.22, dt, null);
-        b.ground = true;
-      }
-      if (Math.abs(c.x) + r > WALL_X) {
-        const s = Math.sign(c.x);
-        contact(b, null, s * WALL_X, c.y, c.z, -s, 0, 0, Math.abs(c.x) + r - WALL_X, 0.45, 0.2, dt, "wall");
-      }
-      if (c.z - r < BACK_Z) contact(b, null, c.x, c.y, BACK_Z, 0, 0, 1, BACK_Z - (c.z - r), 0.1, 0.4, dt, null);
-      if (c.y + r > 1) contact(b, null, c.x, 1, c.z, 0, -1, 0, c.y + r - 1, 0.2, 0.2, dt, null);
-    }
-    for (const o of RING) {
-      t1.copy(o).applyQuaternion(b.q).add(b.p);
-      const gy = groundY(t1.x, t1.z);
-      if (t1.y < gy) {
-        contact(b, null, t1.x, gy, t1.z, 0, 1, 0, gy - t1.y, 0.2, 0.3, dt, b.awake && b.v.y < -0.8 ? "floor" : null);
-        b.ground = true;
-      }
-    }
-  }
-  function pairContacts(a, b, sa, sb, e, mu, dt, kind) {
-    let hit = false;
-    for (let i = 0; i < sa.length; i++) for (let j = 0; j < sb.length; j++) {
-      const ca = a.wc[i], cb = b.wc[j], r = sa[i].r + sb[j].r, dx = ca.x - cb.x, dy = ca.y - cb.y, dz = ca.z - cb.z, d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 >= r * r || d2 < 1e-12) continue;
-      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, pr = sb[j].r + (r - d) / 2;
-      if (!hit) {
-        hit = true;
-        for (const [s, o] of [[a, b], [b, a]]) if (!s.ball && !s.awake && dyn(o) && (o.v.lengthSq() > 0.01 || o.w.lengthSq() > 1 || r - d > 3e-3)) {
-          s.awake = true;
-          s.still = 0;
-        }
-      }
-      contact(a, b, cb.x + nx * pr, cb.y + ny * pr, cb.z + nz * pr, nx, ny, nz, r - d, e, mu, dt, kind);
-    }
-    return hit;
-  }
-  let firstImpact = 0, simT = 0;
-  const ballS = { spin: 0, gutter: 0, inPlay: false, english: 0, bumpers: false };
-  function updateWC(b) {
-    b.qi.copy(b.q).invert();
-    for (let i = 0; i < SPH.length; i++) b.wc[i].copy(SPH[i].o).applyQuaternion(b.q).add(b.p);
-  }
-  function ballLane(dt) {
-    const b = ball, s = ballS;
-    if (!s.inPlay) return;
-    if (b.p.z > DECK_END && !s.gutter) {
-      const f = hookFactor(b.p.z);
-      b.v.x += (s.spin * f + assistAccel(b.p.x, b.p.z) * (s.noAssist ? 0 : 1) + s.english) * dt;
-      s.spin *= Math.exp(-dt * 0.3 * f);
-      b.v.multiplyScalar(Math.exp(-dt * 0.012));
-      if (s.bumpers && Math.abs(b.p.x) > LH - 0.035) {
-        const sg = Math.sign(b.p.x);
-        b.p.x = sg * (LH - 0.035);
-        if (b.v.x * sg > 0) {
-          b.v.x = -b.v.x * 0.55 - sg * 0.05;
-          s.spin *= 0.4;
-          sfx.bump();
-        }
-      } else if (Math.abs(b.p.x) > LH + 4e-3) {
-        s.gutter = Math.sign(b.p.x);
-        s.early = !firstImpact;
-        if (s.early) {
-          sfx.gutter();
-          onGutter();
-        }
-      }
-      b.p.y = BALL_R;
-      b.v.y = 0;
-    } else if (s.gutter && b.p.z > DECK_END) {
-      const gx = s.gutter * (LH + GUT_W / 2);
-      b.p.x += (gx - b.p.x) * Math.min(1, dt * 14);
-      b.v.x = 0;
-      b.p.y = BALL_R - 0.12;
-      b.v.y = 0;
-    } else {
-      b.v.y -= 9.81 * dt;
-      if (b.p.y < PIT_Y + BALL_R) {
-        b.p.y = PIT_Y + BALL_R;
-        if (b.v.y < -1) sfx.thud(Math.min(1, -b.v.y / 4));
-        b.v.y = -b.v.y * 0.15;
-        b.v.x *= 0.97;
-        b.v.z *= 0.97;
-      }
-      if (b.p.z < BACK_Z + BALL_R) {
-        b.p.z = BACK_Z + BALL_R;
-        b.v.z = -b.v.z * 0.2;
-      }
-      if (Math.abs(b.p.x) > WALL_X - BALL_R) {
-        b.p.x = Math.sign(b.p.x) * (WALL_X - BALL_R);
-        b.v.x *= -0.3;
-      }
-    }
-  }
-  function step(dt) {
-    simT += dt;
-    for (const p of pins) if (p.active && p.awake) p.v.y -= 9.81 * dt;
-    ballLane(dt);
-    nC = 0;
-    for (const p of pins) if (p.active) updateWC(p);
-    for (const p of pins) if (p.active && p.awake) pinEnv(p, dt);
-    for (let i = 0; i < pins.length; i++) {
-      const a = pins[i];
-      if (!a.active) continue;
-      for (let j = i + 1; j < pins.length; j++) {
-        const b = pins[j];
-        if (!b.active || !a.awake && !b.awake) continue;
-        if (a.p.distanceToSquared(b.p) > 0.18) continue;
-        pairContacts(a, b, SPH, SPH, 0.42, 0.25, dt, "pin");
-      }
-    }
-    if (ballS.inPlay) for (const p of pins) {
-      if (!p.active || p.p.distanceToSquared(ball.p) > 0.16) continue;
-      if (pairContacts(ball, p, BALL_SPH, SPH, 0.62, 0.12, dt, "ball")) {
-        p.awake = true;
-        if (!firstImpact) {
-          firstImpact = simT;
-          onImpact();
-        }
-      }
-    }
-    for (let it = 0; it < 10; it++) for (let k = 0; k < nC; k++) {
-      const c = POOL[k];
-      const vn = relVel(c, vr).dot(c.n);
-      let dj = (c.target + c.bias - vn) / c.kN;
-      const nj = Math.max(0, c.jn + dj);
-      dj = nj - c.jn;
-      c.jn = nj;
-      if (dj !== 0) impulse(c, Jv.copy(c.n).multiplyScalar(dj));
-      relVel(c, vr);
-      tang.copy(vr).addScaledVector(c.n, -vr.dot(c.n));
-      const vt = tang.length();
-      if (vt > 1e-5) {
-        tang.multiplyScalar(1 / vt);
-        const kT = kTerm(c, tang) || 1e9;
-        Jv.copy(c.jt).addScaledVector(tang, -vt / kT);
-        const mx = c.mu * c.jn;
-        if (Jv.length() > mx) Jv.setLength(mx);
-        t3.copy(Jv).sub(c.jt);
-        c.jt.copy(Jv);
-        impulse(c, t3);
-      }
-    }
-    if (ballS.inPlay && ball.p.z > DECK_END) {
-      ball.v.y = 0;
-      if (!ballS.gutter) ball.p.y = BALL_R;
-    }
-    if (ballS.inPlay) ball.p.addScaledVector(ball.v, dt);
-    if (ballS.inPlay && G.lastThrow && G.lastThrow.arriveX === void 0 && ball.p.z < HEAD_Z + 0.25) G.lastThrow.arriveX = +ball.p.x.toFixed(3);
-    for (const b of pins) {
-      if (!b.active || !b.awake) continue;
-      b.p.addScaledVector(b.v, dt);
-      const q = b.q, wx = b.w.x, wy = b.w.y, wz = b.w.z, h = 0.5 * dt, qx = q.x, qy = q.y, qz = q.z, qw = q.w;
-      q.set(qx + h * (wx * qw + wy * qz - wz * qy), qy + h * (wy * qw + wz * qx - wx * qz), qz + h * (wz * qw + wx * qy - wy * qx), qw + h * (-wx * qx - wy * qy - wz * qz)).normalize();
-      if (b.ground) {
-        b.w.multiplyScalar(Math.exp(-dt * 0.9));
-        b.v.multiplyScalar(Math.exp(-dt * 0.35));
-      }
-      if (b.v.lengthSq() < 16e-4 && b.w.lengthSq() < 0.16 && b.ground) {
-        if ((b.still += dt) > 0.3) {
-          b.awake = false;
-          b.v.set(0, 0, 0);
-          b.w.set(0, 0, 0);
-        }
-      } else b.still = 0;
-    }
-  }
-  const hookFactor = (z) => 0.07 + 0.93 * smooth(8.5, 13.5, -z);
-  let assist = 0.35;
-  function assistAccel(x, z) {
-    if (z > -8 || z < HEAD_Z + 0.4) return 0;
-    return clamp(assist * 2.2 * (POCKET_X - x), -0.9, 0.9) * smooth(8, 11, -z);
-  }
-  function predictPath(x0, spd, spin, out) {
-    let x = x0, z = START_Z, vx = 0, s = spin;
-    const dt = 1 / 60;
+  const W = new World({ vec: () => new Vector3() });
+  const PHYS = { acc: 0, MAX: 80 };
+  function advancePhysics(dt) {
+    PHYS.acc = Math.min(PHYS.acc + dt, PHYS.MAX * W.H);
     let n = 0;
-    while (z > HEAD_Z && n < 2e3) {
-      const f = hookFactor(z);
-      vx += (s * f + assistAccel(x, z)) * dt;
-      s *= Math.exp(-dt * 0.3 * f);
-      x += vx * dt;
-      z -= spd * dt;
+    while (PHYS.acc >= W.H) {
+      W.step(W.H);
+      PHYS.acc -= W.H;
       n++;
-      if (out && n % 3 === 0) out.push(x, z);
-      if (Math.abs(x) > LH) break;
     }
-    return x;
+    return n;
   }
-  const isStanding = (p) => {
-    if (!p.active) return false;
-    upV.set(0, 1, 0).applyQuaternion(p.q);
-    return upV.y > 0.93 && Math.abs(p.p.x) < LH + 0.02 && p.p.z > DECK_END && Math.abs(p.p.y - PIN_COM) < 0.035;
-  };
+  const pins = W.pins, ball = W.ball, ballS = W.S;
+  const V = () => new Vector3();
+  const t1 = V(), t2 = V();
+  const isStanding = (p) => W.isStanding(pins.indexOf(p));
   function setPin(i, x, z, jitter = 0) {
-    const p = pins[i];
-    p.p.set(x + (rnd() - 0.5) * jitter, PIN_COM, z + (rnd() - 0.5) * jitter);
-    p.q.identity();
-    p.v.set(0, 0, 0);
-    p.w.set(0, 0, 0);
-    p.awake = false;
-    p.active = true;
-    p.still = 0;
+    W.setPin(i, x, z, jitter, rnd);
     pinMeshes[i].visible = true;
+  }
+  let assist = 0.35;
+  const NOM = { power: 0.6, wrist: 0, n: 0 };
+  const upNow = () => standingBefore.length < 10 ? standingBefore.map((i) => i + 1) : null;
+  const planRelease2 = (power, dir, wrist, how, hand, aimX = G.aimX, asst = assist, standing = upNow()) => planRelease({ power, dir, wrist, how, hand, aimX, assist: asst, nominal: NOM, standing });
+  const PRE = { key: "", out: [], x: 0 };
+  function preview(hand) {
+    const key = [Math.round(G.aimX * 400), hand, Math.round(assist * 20), Math.round(NOM.power * 40), Math.round(NOM.wrist * 40), standingBefore.join(".")].join();
+    if (key !== PRE.key) {
+      PRE.key = key;
+      const L = planRelease2(NOM.power, 0, NOM.wrist, "arm", hand);
+      PRE.out = [];
+      PRE.x = rollPath(L.R, PRE.out).x;
+    }
+    return PRE;
   }
   let ac = null, master, noiseBuf, rumbleG, rumbleF, humG;
   function audioInit() {
@@ -1311,10 +1032,15 @@ import "./chunk-NWIHTO7D.js";
   const PT_KEYS = ["frame", "ballN", "rolls", "strikes", "spares", "gutters", "gutterRun", "streak", "ended", "bumpers", "score"];
   const ptSave = (i) => {
     PT.players[i].st = Object.fromEntries(PT_KEYS.map((k) => [k, Array.isArray(G[k]) ? G[k].slice() : G[k]]));
+    PT.players[i].st.assist = assist;
+    PT.players[i].st.NOM = { ...NOM };
   };
   const ptLoad = (i) => {
+    var _a;
     const st = PT.players[i].st;
     for (const k of PT_KEYS) G[k] = Array.isArray(st[k]) ? st[k].slice() : st[k];
+    assist = (_a = st.assist) != null ? _a : 0.35;
+    if (st.NOM) Object.assign(NOM, st.NOM);
     PT.cur = i;
   };
   function ptBoard() {
@@ -1387,6 +1113,8 @@ import "./chunk-NWIHTO7D.js";
     G.bumpers = false;
     G.t0 = performance.now();
     assist = 0.35;
+    Object.assign(NOM, { power: 0.6, wrist: 0, n: 0 });
+    G.counted = null;
     resetAll = true;
     prevStrike = false;
     PIN_SPOTS.forEach(([x, z], i) => setPin(i, x, z, 8e-3));
@@ -1410,10 +1138,10 @@ import "./chunk-NWIHTO7D.js";
     ballS.inPlay = false;
     ballS.gutter = 0;
     ballS.english = 0;
-    firstImpact = 0;
+    ballS.firstImpact = 0;
     ballMesh.visible = true;
     trailHist.length = 0;
-    standingBefore = pins.map((p, i) => p.active ? i : -1).filter((i) => i >= 0);
+    standingBefore = pins.map((p, i) => isStanding(p) ? i : -1).filter((i) => i >= 0);
     SW.fwd = false;
     SW.meter = 0;
     SW.released = 0;
@@ -1428,8 +1156,6 @@ import "./chunk-NWIHTO7D.js";
     if (G.state !== "aim" || performance.now() < canThrowAt) return;
     const granny = how === "granny";
     power = clamp(power, 0, 1);
-    const spd = granny ? 3.6 + power * 2.4 : 4.2 + power * 4.6;
-    ballS.spin = clamp((granny ? 0 : BASE_SPIN) + wrist, -1.4, 0.6);
     if (HOLD.k > 0.5 && bowler.real && bowler.fresh) {
       HOLD.wait = performance.now();
       BA.released(HOLD.wait);
@@ -1442,39 +1168,83 @@ import "./chunk-NWIHTO7D.js";
     }
     HOLD.k = 0;
     HOLD.lows.length = 0;
-    ball.p.set(G.aimX, BALL_R, START_Z);
-    ball.v.set(Math.sin(dir) * spd, 0, -Math.cos(dir) * spd);
-    ballS.inPlay = true;
-    ballS.gutter = 0;
-    ballS.noAssist = how === "auto";
-    ballS.bumpers = G.bumpers || granny;
-    ballS.english = 0;
-    firstImpact = 0;
+    const hand = HOLD.arm === "L" && ["arm", "swing", "granny"].includes(how) ? -1 : 1;
+    const L = planRelease2(power, dir, granny ? 0 : wrist, how, hand);
+    W.launch(Object.assign({ bumpers: G.bumpers || granny }, L.R));
+    PHYS.acc = 0;
+    {
+      const mq = ballMesh.quaternion;
+      Object.assign(ball.q, { x: mq.x, y: mq.y, z: mq.z, w: mq.w });
+    }
     G.state = "roll";
     phaseT = 0;
     G.throws++;
-    G.lastThrow = { power, dir, spin: ballS.spin, how, speed: spd, aimX: +G.aimX.toFixed(3), pred: +predictPath(G.aimX, spd, ballS.spin, null).toFixed(3), assist: +assist.toFixed(2) };
     G.granny = granny ? 1 : 0;
+    G.lastThrow = {
+      power,
+      dir,
+      wrist,
+      how,
+      hand,
+      mph: +L.P.mph.toFixed(1),
+      rpm: Math.round(L.P.rpm),
+      axis: Math.round(L.P.axis),
+      speed: +(L.P.mph / 2.23694).toFixed(2),
+      aimX: +G.aimX.toFixed(3),
+      x0: +L.x0.toFixed(3),
+      launch: +(L.ang * 180 / Math.PI).toFixed(2),
+      target: +L.target.toFixed(3),
+      pred: +rollPath(L.R).x.toFixed(3),
+      assist: +assist.toFixed(2)
+    };
+    G.plan = { power, dir, wrist, how, hand, aimX: G.aimX, assist, standing: upNow() };
     SW.released = power;
     sfx.release();
     shake = 0.2;
     stance.sh = (_a = BP.body.shoulders) != null ? _a : BP.body.x;
   }
+  function replan(power, wrist, granny) {
+    const Q = G.plan;
+    if (!Q || !ballS.inPlay || ballS.firstImpact) return;
+    const L = planRelease2(power, Q.dir, granny ? 0 : wrist, Q.how, Q.hand, Q.aimX, Q.assist, Q.standing), R = L.R;
+    if (!HOLD.wait) ball.p.x = clamp(L.x0 + Math.tan(L.ang) * (START_Z - ball.p.z), -LH + 0.02, LH - 0.02);
+    ball.v.set(R.v[0], ball.v.y, R.v[2]);
+    ball.w.set(R.w[0], R.w[1], R.w[2]);
+    Object.assign(G.lastThrow, { power: +power.toFixed(3), wrist: +wrist.toFixed(3), mph: +L.P.mph.toFixed(1), rpm: Math.round(L.P.rpm), axis: Math.round(L.P.axis), speed: +(L.P.mph / 2.23694).toFixed(2), launch: +(L.ang * 180 / Math.PI).toFixed(2), pred: +rollPath(R).x.toFixed(3) });
+  }
   function onImpact() {
     G.impacts++;
-    const sp = ball.v.length();
-    sfx.crash(clamp(sp / 8, 0.35, 1));
+    let vn = 0;
+    for (const e of W.events) if (e[0] === "ball") vn = Math.max(vn, e[1]);
+    const sp = vn || ball.v.length();
+    const k = clamp((sp - 2) / 5.5, 0.25, 1);
+    sfx.crash(k);
     slowmo = sp > 4 ? 1 : 0.5;
-    shake = 0.6 * clamp(sp / 8, 0.3, 1);
-    burst(ball.p.x, 0.15, ball.p.z - 0.1, 70, 3.2, [16777215, 16769658, 4190463]);
+    shake = 0.6 * k;
+    G.lastThrow && (G.lastThrow.hitMph = +(ball.v.length() * 2.23694).toFixed(1), G.lastThrow.hitX = +ball.p.x.toFixed(3));
+    burst(ball.p.x, 0.15, ball.p.z - 0.1, Math.round(30 + 50 * k), 1.5 + 2 * k, [16777215, 16769658, 4190463]);
     flash.position.set(ball.p.x, 0.4, ball.p.z + 0.3);
-    flash.intensity = 6;
+    flash.intensity = 6 * k;
   }
+  ballS.onImpact = onImpact;
+  ballS.onGutter = () => {
+    sfx.gutter();
+    onGutter();
+  };
+  ballS.onBump = () => sfx.bump();
   function onGutter() {
     G.gutters++;
   }
   function finishRoll() {
     const up = pins.map((p, i) => i).filter((i) => isStanding(pins[i]));
+    G.counted = pins.map((p, i) => up.includes(i) ? [p.p.x, p.p.z] : null);
+    const LT = G.lastThrow;
+    if (LT && ["arm", "swing", "mouse"].includes(LT.how)) {
+      const a = NOM.n < 3 ? 0.5 : 0.25;
+      NOM.power += (LT.power - NOM.power) * a;
+      NOM.wrist += ((LT.wrist || 0) - NOM.wrist) * a;
+      NOM.n++;
+    }
     const knocked = standingBefore.filter((i) => !up.includes(i)).length;
     G.lastKnock = knocked;
     G.rolls.push(knocked);
@@ -1503,7 +1273,7 @@ import "./chunk-NWIHTO7D.js";
     } else {
       G.streak = 0;
       if (knocked === 0) {
-        msg = ballS.gutter && ballS.early ? "GUTTER BALL" : "MISSED!";
+        msg = ballS.early ? "GUTTER BALL" : "MISSED!";
         small = "SHAKE IT OFF, YOU GOT THIS";
         cls = "soft";
         sfx.oops();
@@ -1521,7 +1291,7 @@ import "./chunk-NWIHTO7D.js";
         if (knocked < 4) assist = Math.min(0.9, assist + 0.06);
       }
     }
-    G.gutterRun = ballS.gutter && ballS.early ? G.gutterRun + 1 : 0;
+    G.gutterRun = ballS.early ? G.gutterRun + 1 : 0;
     if (G.gutterRun >= 2 && !G.bumpers) {
       G.bumpers = true;
       small = "BUMPERS UP! NO MORE GUTTERS";
@@ -1844,13 +1614,9 @@ import "./chunk-NWIHTO7D.js";
     T.vAvg = Math.max(T.vAvg, (A.r - A.rMin) / Math.max(0.05, (now - A.tLow) / 1e3));
     const lat = armRate(A, "x", 120);
     if (Math.abs(lat) > Math.abs(T.lat)) T.lat = lat;
-    const power = armPower(T.vAvg, T.vPk), spd = T.granny ? 3.6 + power * 2.4 : 4.2 + power * 4.6, cur = ball.v.length();
-    if (cur > 0.1) ball.v.multiplyScalar(spd / cur);
-    if (!T.granny) ballS.spin = clamp(BASE_SPIN + clamp(T.lat * 0.12, -0.8, 0.8), -1.4, 0.6);
+    const power = armPower(T.vAvg, T.vPk);
+    replan(power, clamp(T.lat * 0.12, -0.8, 0.8), T.granny);
     if (G.lastThrow) {
-      G.lastThrow.power = +power.toFixed(3);
-      G.lastThrow.speed = +spd.toFixed(2);
-      G.lastThrow.spin = ballS.spin;
       G.lastThrow.armV = +T.vPk.toFixed(2);
       G.lastThrow.armAvg = +T.vAvg.toFixed(2);
     }
@@ -1962,9 +1728,9 @@ import "./chunk-NWIHTO7D.js";
         if (r.width) hudR.push(r);
       }
     }
-    const W = innerWidth, H = innerHeight, s = Math.min(W, H);
+    const W2 = innerWidth, H = innerHeight, s = Math.min(W2, H);
     ctx.setTransform(PR, 0, 0, PR, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W2, H);
     let txt = "", steer = false;
     if (G.state === "aim") txt = idleT > 8 / FAST && !BP.mouse && !BP.live && !phoneSeen ? "Rolling for you in ".concat(Math.ceil(13 / FAST - idleT), "…") : BP.mouse ? "Drag up to bowl" : "Lean to aim, then swing to bowl";
     else if (G.state === "roll" && !BP.mouse && ballS.inPlay && !ballS.gutter && ball.p.z > HEAD_Z + 1 && phaseT > 0.2) {
@@ -1974,7 +1740,7 @@ import "./chunk-NWIHTO7D.js";
     if (txt) {
       const fs = BodyMovin.tvFont(Math.max(15, s * 0.032), "body", 1);
       ctx.font = "700 ".concat(fs, "px -apple-system, system-ui, sans-serif");
-      const tw = ctx.measureText(txt).width, icon = steer ? fs * 4.2 : fs * 1.6, ph = fs * 2.5, pw = Math.min(W - s * 0.04, tw + icon + fs * 2.4), B0 = window.BPUI ? BPUI.bottom(pw, ph) : { x: W / 2 - pw / 2, y: H - ph - Math.max(10, s * 0.03) }, px = B0.x, py = B0.y;
+      const tw = ctx.measureText(txt).width, icon = steer ? fs * 4.2 : fs * 1.6, ph = fs * 2.5, pw = Math.min(W2 - s * 0.04, tw + icon + fs * 2.4), B0 = window.BPUI ? BPUI.bottom(pw, ph) : { x: W2 / 2 - pw / 2, y: H - ph - Math.max(10, s * 0.03) }, px = B0.x, py = B0.y;
       roundRect(px, py, pw, ph, ph / 2);
       ctx.fillStyle = "rgba(10,12,24,.55)";
       ctx.fill();
@@ -2045,7 +1811,7 @@ import "./chunk-NWIHTO7D.js";
       ctx.fillRect(-c.s / 2, -c.s / 4, c.s, c.s / 2 * Math.abs(Math.cos(c.r * 1.3)) + 1);
       ctx.restore();
     }
-    BP.drawHands(ctx, W, H);
+    BP.drawHands(ctx, W2, H);
   }
   const BowlArm = (() => {
     const D = Math.PI / 180, cl = (v, a, b) => Math.max(a, Math.min(b, v)), ez = (x) => {
@@ -2303,6 +2069,7 @@ import "./chunk-NWIHTO7D.js";
       camLook.lerp(wantLook, 1 - Math.exp(-dt * follow));
     }
     window.__deckStrip.visible = camMode !== "pin";
+    masking.visible = camMode !== "pin";
     camera.position.copy(camPos);
     if (shake > 1e-3) {
       camera.position.x += (rnd() - 0.5) * shake * 0.05;
@@ -2411,15 +2178,14 @@ import "./chunk-NWIHTO7D.js";
         ballS.english = G.english * 0.55 * smooth(HEAD_Z + 0.5, HEAD_Z + 4, ball.p.z);
       }
       if (camMode === "aim" && phaseT > 0.7) camMode = "follow";
-      if (camMode === "follow" && ball.p.z < -13.2) cutTo("pin");
+      if (camMode === "follow" && ball.p.z < HEAD_Z + 4.2) cutTo("pin");
       if (ball.p.z < DECK_END - 0.3 || ballS.gutter && ball.p.z < HEAD_Z + 1 || phaseT > 9 || ball.v.lengthSq() < 0.01 && phaseT > 2) {
         G.state = "settle";
         phaseT = 0;
         if (camMode !== "pin") cutTo("pin");
       }
     } else if (G.state === "settle") {
-      const asleep = pins.every((p) => !p.active || !p.awake);
-      if (asleep && phaseT > (firstImpact ? 1.2 : 0.6) || phaseT > 4.5) finishRoll();
+      if (W.deckAsleep() && phaseT > (ballS.firstImpact ? 1.2 : 0.6) || phaseT > 5) finishRoll();
     } else if (G.state === "result") {
       if (phaseT > 1.9 / FAST) {
         if (PT && G.turnOver) ptNext();
@@ -2428,7 +2194,7 @@ import "./chunk-NWIHTO7D.js";
           G.state = "sweep";
           phaseT = 0;
           sfx.sweep();
-          sweepKeep = pins.map((p, i) => !resetAll && isStanding(p) ? [p.p.x, p.p.z] : null);
+          sweepKeep = pins.map((p, i) => !resetAll && G.counted ? G.counted[i] : null);
         }
       }
     } else if (G.state === "sweep") {
@@ -2440,14 +2206,8 @@ import "./chunk-NWIHTO7D.js";
     }
     if (slowmo > 0) slowmo -= rdt * 0.9;
     if (["roll", "settle", "result"].includes(G.state) && !HOLD.wait) {
-      let left = rdt * tscale;
-      const H = 1 / 360;
-      let n = 0;
-      while (left > 1e-6 && n < 40) {
-        step(Math.min(H, left));
-        left -= H;
-        n++;
-      }
+      advancePhysics(rdt * tscale);
+      if (ballS.inPlay && G.lastThrow && G.lastThrow.arriveX === void 0 && ball.p.z < HEAD_Z + 0.25) G.lastThrow.arriveX = +ball.p.x.toFixed(3);
     }
     if (G.state === "result" && G.celebrate && BP.body.armsUp && rnd() < rdt * 8) {
       burst((rnd() - 0.5) * 1.2, 0.9 + rnd() * 0.5, HEAD_Z - 0.2, 40, 2.5, [16732120, 4190463, 16769658]);
@@ -2478,16 +2238,19 @@ import "./chunk-NWIHTO7D.js";
       const keep = sweepKeep[i];
       if (keep) {
         p.awake = false;
-        p.q.identity();
+        p.q.x = p.q.y = p.q.z = 0;
+        p.q.w = 1;
+        p.v.set(0, 0, 0);
+        p.w.set(0, 0, 0);
         p.p.set(keep[0], PIN_COM + lift * 0.62, keep[1]);
-      } else if (p.active && t > 0.45 && sweep.position.z < p.p.z + 0.15) {
+      } else if (p.active && t > 0.45 && (sweep.position.z < p.p.z + 0.15 || p.p.z < DECK_END)) {
         p.active = false;
         pinMeshes[i].visible = false;
       }
       if (resetAll && t > 1.1) {
         const [x, z] = PIN_SPOTS[i];
         if (!p._placed) {
-          setPin(i, x, z, 8e-3);
+          setPin(i, x, z, 0.01);
           p._placed = 1;
         }
         p.active = true;
@@ -2509,12 +2272,7 @@ import "./chunk-NWIHTO7D.js";
       if (!p.active) pinMeshes[i].visible = false;
     });
     if (ballS.inPlay) {
-      const sp = ball.v.length();
-      if (sp > 0.05) {
-        t1.set(-ball.v.z, 0, ball.v.x).normalize();
-        ballMesh.rotateOnWorldAxis(t1.multiplyScalar(-1), sp / BALL_R * dt * (G.turbo || 1));
-      }
-      ballMesh.rotateOnWorldAxis(t2.set(0, 1, 0), ballS.spin * 2 * dt);
+      ballMesh.quaternion.copy(ball.q);
       ballMesh.visible = ball.p.z > BACK_Z + 0.05;
     }
     ballMesh.position.copy(ball.p);
@@ -2565,8 +2323,8 @@ import "./chunk-NWIHTO7D.js";
       aimGroup.children.forEach((m, i) => {
         m.material.opacity = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now / 160 - i * 0.9));
       });
-      const out = [];
-      G.predX = predictPath(G.aimX, 4.2 + 0.85 * 4.6, BASE_SPIN, out);
+      const PV = preview(HOLD.arm === "L" && ARM.src ? -1 : 1), out = PV.out;
+      G.predX = PV.x;
       const pp = pathGeo.attributes.position.array, pc = pathGeo.attributes.color.array, stepN = Math.max(1, Math.floor(out.length / 2 / PATH_N));
       for (let i = 0; i < PATH_N; i++) {
         const j = i * stepN * 2;
@@ -2584,7 +2342,7 @@ import "./chunk-NWIHTO7D.js";
       }
       pathGeo.attributes.position.needsUpdate = true;
       pathGeo.attributes.color.needsUpdate = true;
-    } else G.predX = predictPath(G.aimX, 4.2 + 0.85 * 4.6, BASE_SPIN, null);
+    }
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
       s.v.y -= 4 * dt;
@@ -2626,13 +2384,17 @@ import "./chunk-NWIHTO7D.js";
     humG.gain.setTargetAtTime(tgt * 0.25, ac.currentTime, 0.05);
     rumbleF.frequency.setTargetAtTime(110 + sp * 22 + (ball.p.z < -12 ? 60 : 0), ac.currentTime, 0.1);
     clackBudget = Math.min(6, clackBudget + dt * 40);
-    for (const [kind, v] of events) {
+    for (const [kind, v] of W.events) {
+      if (kind === "thud") {
+        if (v > 1) sfx.thud(Math.min(1, v / 4));
+        continue;
+      }
       if (clackBudget < 1) break;
       clackBudget--;
-      if (kind === "pin" || kind === "wall") clack(clamp(v / 4, 0.05, 0.6));
+      if (kind === "pin" || kind === "wall" || kind === "ball" && ballS.firstImpact && W.t - ballS.firstImpact > 0.02) clack(clamp(v / 4, 0.05, 0.6));
       else if (kind === "floor") clack(clamp(v / 6, 0.03, 0.25));
     }
-    events.length = 0;
+    W.events.length = 0;
   }
   addEventListener("resize", () => {
     reflector.getRenderTarget().setSize(Math.round(innerWidth * PR * 0.5), Math.round(innerHeight * PR * 0.5));
@@ -2650,41 +2412,44 @@ import "./chunk-NWIHTO7D.js";
     }
     return out;
   };
-  G.simRoll = (x, power, dir = 0, wrist = 0, english = 0) => {
+  G.simRoll = (x, power, dir = 0, wrist = 0, english = 0, hand = 1) => {
     const keepState = G.state;
-    PIN_SPOTS.forEach(([px, pz], i) => setPin(i, px, pz, 8e-3));
-    const spd = 4.2 + power * 4.6;
-    ballS.spin = clamp(BASE_SPIN + wrist, -1.4, 0.6);
+    PIN_SPOTS.forEach(([px, pz], i) => setPin(i, px, pz, 0.01));
+    const L = planRelease2(power, dir, wrist, G.simNoAssist ? "auto" : "arm", hand, x, assist, null);
+    W.launch(L.R);
     ballS.english = english;
-    ballS.noAssist = G.simNoAssist;
-    ballS.bumpers = false;
-    ballS.gutter = 0;
-    ballS.inPlay = true;
-    ball.p.set(x, BALL_R, START_Z);
-    ball.v.set(Math.sin(dir) * spd, 0, -Math.cos(dir) * spd);
-    firstImpact = 0;
-    simT = 0;
-    let t = 0;
-    const H = 1 / 360;
-    while (t < 12) {
-      step(H);
-      t += H;
-      if (ball.p.z < DECK_END - 0.3 && pins.every((p) => !p.awake) && t - firstImpact > 1.2) break;
-    }
-    events.length = 0;
+    const r = W.simulate(12);
+    W.events.length = 0;
     sparks.length = 0;
-    ballS.inPlay = false;
     slowmo = 0;
     shake = 0;
-    const up = pins.map((p, i) => isStanding(p) ? i + 1 : 0).filter(Boolean);
     PIN_SPOTS.forEach(([px, pz], i) => setPin(i, px, pz));
     G.state = keepState;
-    return { knocked: 10 - up.length, up, t: +t.toFixed(2), entryX: null };
+    return { knocked: 10 - r.up.length, up: r.up, t: +r.t.toFixed(2), entryX: r.entry ? +r.entry.x.toFixed(3) : null, entryDeg: r.entry ? +(-hand * r.entry.ang * 180 / Math.PI).toFixed(2) : null, stats: r.stats };
   };
   G.setAssist = (v) => {
     assist = v;
   };
-  G.predict = (x, power) => predictPath(x, 4.2 + power * 4.6, BASE_SPIN, null);
+  G.predict = (x, power) => rollPath(planRelease2(power, 0, 0, "arm", 1, x).R).x;
+  G.world = W;
+  G.fpsCheck = (fps, power = 0.65, wrist = 0) => {
+    PIN_SPOTS.forEach(([px, pz], i) => setPin(i, px, pz));
+    const L = planRelease2(power, 0, wrist, "arm", 1, 0, 0.35, null);
+    const keep = W.S.onImpact;
+    let imp = null;
+    W.S.onImpact = () => {
+      imp = { step: Math.round(W.t / W.H), x: +W.ball.p.x.toFixed(5) };
+    };
+    W.launch(L.R);
+    PHYS.acc = 0;
+    for (let f = 0; f < 8 * fps; f++) advancePhysics(1 / fps);
+    const up = W.standing().map((i) => i + 1);
+    W.S.onImpact = keep;
+    W.S.inPlay = false;
+    W.events.length = 0;
+    PIN_SPOTS.forEach(([px, pz], i) => setPin(i, px, pz));
+    return { fps, up, impact: imp };
+  };
   G.newGame = newGame;
   G.endGame = endGame;
   G.say = banner;
