@@ -31,9 +31,9 @@
      HOTELS (12/22, Matt in a hotel room, "showing connected but the tv screen is black"): hotel Wi-Fi keeps guests
      from reaching each other (client isolation), so the Cast channel works but the direct phone -> TV video never
      connects. Now: the video view shows only once real frames are decoded (never a black <video> waiting for a
-     picture), a picture that stops for 5 s goes back to the status text, and an offer whose connection fails or does
-     not connect within 7 s means "this Wi-Fi blocks the picture": straight to the last resort (speed check, the game
-     here with body frames over the Cast channel, or the too-slow text), no 3 rounds of 12 s. Home Wi-Fi connects in
+     picture), a picture that stops for 5 s goes back to the status text, and 2 offers in a row whose connection fails
+     or does not connect within 7 s mean "this Wi-Fi blocks the picture": straight to the last resort (speed check, the
+     game here with body frames over the Cast channel, or the too-slow text), about 15 s instead of 3 rounds of 12 s. Home Wi-Fi connects in
      about a second, so it streams as before.
      WHY AN IFRAME: the game moves between pages (home -> bowling.html -> home); if this document navigated away the
      Cast SDK and the sender channel would go with it. Frames go into the iframe with postMessage (body.js CAST FEED). -->
@@ -102,7 +102,7 @@
   });
   // ---- STREAM MODE: the phone's live picture (same steps as the phone's view.html) ----
   var streaming = false, streamSender, pc = null, early = [], gotVideo = false, rtcFails = 0, fallbackTimer = 0;
-  var isoTimer = 0, ISO_MS = 7000, STALL_MS = 5000, shown = false, lastN = 0, lastFrameAt = 0, vfc = 0, isolated = false, pcLinked = false;
+  var isoTimer = 0, ISO_MS = 7000, STALL_MS = 5000, shown = false, lastN = 0, lastFrameAt = 0, vfc = 0, isolated = false, pcLinked = false, noLinks = 0, lastTime = -1;
   var video = document.getElementById('v');
   function note(t) { if (st.dbg.length < 40) st.dbg.push(Math.round(performance.now()) + ' ' + t); }
   function toPhoneStream(m) { toPhone(m, streamSender); }
@@ -137,7 +137,7 @@
   function leaveStream() {
     clearTimeout(fallbackTimer); clearTimeout(isoTimer);
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
-    streaming = st.stream = false; gotVideo = false; rtcFails = 0; st.via = '';
+    streaming = st.stream = false; gotVideo = false; rtcFails = 0; noLinks = 0; st.via = '';
     hideVideo();
     try { video.srcObject = null; } catch (e) {}
   }
@@ -276,7 +276,7 @@
       my.onconnectionstatechange = function () {
         if (pc !== my) return;
         note('pc ' + my.connectionState);
-        if (my.connectionState === 'connected') { rtcFails = 0; linked = pcLinked = true; }
+        if (my.connectionState === 'connected') { rtcFails = 0; noLinks = 0; linked = pcLinked = true; }
         if (my.connectionState === 'failed' && !linked) { noLink('failed before it connected'); return; }
         if (my.connectionState === 'failed') {
           clearTimeout(isoTimer); my.close(); pc = null; rtcFails++; hideVideo(); gotVideo = false;
@@ -299,10 +299,11 @@
   }
   // NEVER BLACK (12/22): 'playing' alone is not a picture. The video view comes up only once frames are really
   // decoded, and goes back to the status text when they stop for STALL_MS
-  function frameCount() { return 'webkitDecodedFrameCount' in video ? video.webkitDecodedFrameCount : vfc; }
-  if (!('webkitDecodedFrameCount' in video) && video.requestVideoFrameCallback) {
-    (function tick() { vfc++; video.requestVideoFrameCallback(tick); })();
-    vfc = 0;
+  // no webkitDecodedFrameCount: count a frame each time the playback clock moves with frame data (called every 250 ms)
+  function frameCount() {
+    if ('webkitDecodedFrameCount' in video) return video.webkitDecodedFrameCount;
+    if (video.readyState >= 2 && video.currentTime !== lastTime) { lastTime = video.currentTime; vfc++; }
+    return vfc;
   }
   function hideVideo() { shown = false; document.body.classList.remove('video'); }
   function showVideo() {
@@ -320,9 +321,18 @@
     if (n > lastN && pcLinked && video.videoWidth > 16) { lastN = n; lastFrameAt = now; if (!shown) showVideo(); return; }
     if (shown && now - lastFrameAt > STALL_MS) { note('picture stopped'); retry(); }
   }, 250);
-  // the direct phone -> TV link can't be made on this Wi-Fi (hotel client isolation): straight to the last resort
+  // the direct phone -> TV link can't be made on this Wi-Fi (hotel client isolation): straight to the last resort.
+  // Only after 2 attempts in a row (one fresh offer): at home a phone lock, app switch or Wi-Fi hiccup can sink one
   function noLink(why) {
     if (!streaming || checking) return;
+    if (++noLinks < 2) {
+      note('no link (' + why + '): one more try');
+      clearTimeout(isoTimer);
+      if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+      setTimeout(function () { if (streaming && !pc) { want(); armFallback(); } }, 500);
+      return;
+    }
+    noLinks = 0;
     note('isolated network: ' + why);
     isolated = true; st.isolated = true;
     runHere();
