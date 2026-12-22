@@ -28,6 +28,13 @@
      second here. Slower: no game on this chip; the TV says it is too slow and to use an HDMI cable, AirPlay if it has
      it, or a Fire TV Stick / computer browser, and the phone gets {"type":"speed","mode":"slow"} and says the same. A plain {"room"} (no
      "stream") still opens the game here, only for phone apps from before 11/16.
+     HOTELS (12/22, Matt in a hotel room, "showing connected but the tv screen is black"): hotel Wi-Fi keeps guests
+     from reaching each other (client isolation), so the Cast channel works but the direct phone -> TV video never
+     connects. Now: the video view shows only once real frames are decoded (never a black <video> waiting for a
+     picture), a picture that stops for 5 s goes back to the status text, and an offer whose connection fails or does
+     not connect within 7 s means "this Wi-Fi blocks the picture": straight to the last resort (speed check, the game
+     here with body frames over the Cast channel, or the too-slow text), no 3 rounds of 12 s. Home Wi-Fi connects in
+     about a second, so it streams as before.
      WHY AN IFRAME: the game moves between pages (home -> bowling.html -> home); if this document navigated away the
      Cast SDK and the sender channel would go with it. Frames go into the iframe with postMessage (body.js CAST FEED). -->
 <style>
@@ -95,6 +102,7 @@
   });
   // ---- STREAM MODE: the phone's live picture (same steps as the phone's view.html) ----
   var streaming = false, streamSender, pc = null, early = [], gotVideo = false, rtcFails = 0, fallbackTimer = 0;
+  var isoTimer = 0, ISO_MS = 7000, STALL_MS = 5000, shown = false, lastN = 0, lastFrameAt = 0, vfc = 0, isolated = false, pcLinked = false;
   var video = document.getElementById('v');
   function note(t) { if (st.dbg.length < 40) st.dbg.push(Math.round(performance.now()) + ' ' + t); }
   function toPhoneStream(m) { toPhone(m, streamSender); }
@@ -109,7 +117,7 @@
     if (checking) return;                                  // the speed check is running: its answer goes to this sender
     if (tooSlow) {                                         // too slow to run the game: a new session tries the picture again
       if (!fresh) { toPhoneStream(slowMsg); return; }
-      tooSlow = false; rounds = 0;
+      tooSlow = false; rounds = 0; isolated = false;
       say('Your phone is running the game…', 'The picture starts in a moment');
     }
     if (streaming) { if (fresh) { rtcFails = 0; want(); armFallback(); } return; }   // a re-cast: the new session's video
@@ -124,23 +132,23 @@
   function armFallback() {
     clearTimeout(fallbackTimer);
     var has = 'webkitDecodedFrameCount' in video, seen = has ? video.webkitDecodedFrameCount : 0;   // frozen video counts as none
-    fallbackTimer = setTimeout(function () { if (!gotVideo || (has && video.webkitDecodedFrameCount === seen)) { note('no video in 12 s'); retry(); } }, 12000);
+    fallbackTimer = setTimeout(function () { if (!shown || (has && video.webkitDecodedFrameCount === seen)) { note('no video in 12 s'); retry(); } }, 12000);
   }
   function leaveStream() {
-    clearTimeout(fallbackTimer);
+    clearTimeout(fallbackTimer); clearTimeout(isoTimer);
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     streaming = st.stream = false; gotVideo = false; rtcFails = 0; st.via = '';
+    hideVideo();
     try { video.srcObject = null; } catch (e) {}
-    document.body.classList.remove('video');
   }
   function want() { if (streaming) toPhoneStream({ type: 'rtc', want: true }); }
   // the picture didn't come: keep the phone's video as the only way, show why, ask again in a few seconds
   function stuck(text) {
     if (!streaming) return;
-    clearTimeout(fallbackTimer);
+    clearTimeout(fallbackTimer); clearTimeout(isoTimer);
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     gotVideo = false; st.via = 'waiting';
-    document.body.classList.remove('video');
+    hideVideo();
     var p = document.getElementById('msg'); p.className = ''; p.textContent = text;
   }
   var rounds = 0;                                         // retry rounds without a picture (a picture resets it)
@@ -158,11 +166,12 @@
   var slowMsg = { type: 'speed', mode: 'slow', why: 'slow', fps: -1, screen: 'chromecast', text: SLOW_TEXT };
   function runHere() {
     if (!streaming || checking) return;
-    clearTimeout(fallbackTimer);
+    clearTimeout(fallbackTimer); clearTimeout(isoTimer);
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     toPhoneStream({ type: 'rtc', bye: true });
-    document.body.classList.remove('video'); gotVideo = false;
-    say('Checking how fast this TV is…', 'Just a moment');
+    hideVideo(); gotVideo = false;
+    if (isolated) say('This Wi-Fi blocks the picture from your phone', 'Checking whether this TV can run the game itself… just a moment');
+    else say('Checking how fast this TV is…', 'Just a moment');
     checking = true; st.via = 'checking';
     bench(function (fps, renderer) {
       checking = false; note('speed ' + fps + ' fps ' + renderer);
@@ -171,7 +180,8 @@
       tooSlow = true; st.via = 'slow';
       slowMsg.fps = fps; slowMsg.renderer = renderer;
       toPhoneStream(slowMsg);
-      say(SLOW_TEXT, 'Use an HDMI cable from your phone, AirPlay if this TV has it, or a Fire TV Stick or computer browser');
+      if (isolated) say('This Wi-Fi blocks the picture from your phone, and this TV is too slow to run the game itself', 'Use an HDMI cable from your phone, or AirPlay if this TV has it');
+      else say(SLOW_TEXT, 'Use an HDMI cable from your phone, AirPlay if this TV has it, or a Fire TV Stick or computer browser');
     });
   }
   function say(a, b) {
@@ -181,7 +191,7 @@
   function gameHere() {
     toPhoneStream({ type: 'speed', mode: 'tv', why: 'picked', fps: -1, screen: 'chromecast' });
     streaming = st.stream = false; gotVideo = null; st.via = 'game';
-    document.body.classList.remove('video');
+    hideVideo();
     var r = room; room = null; openRoom(r);
   }
   // the speed check (same scene as view.html's): a lit 3D scene about as heavy as a game scene, full screen, ~2.5 s.
@@ -247,21 +257,30 @@
     if (m.offer) {
       if (pc) { try { pc.close(); } catch (e) {} }
       early = [];
-      var my = new RTCPeerConnection({ iceServers: [] });
-      pc = my;
+      var my = new RTCPeerConnection({ iceServers: [] }), linked = false;
+      pc = my; pcLinked = false;
+      clearTimeout(isoTimer);
+      // HOTELS: no direct link within 7 s of the offer (or it fails first) = an isolated Wi-Fi: skip the rounds
+      isoTimer = setTimeout(function () {
+        if (pc !== my || shown) return;
+        if (!linked) { noLink('no link in ' + ISO_MS / 1000 + ' s'); return; }
+        note('linked but no picture in ' + ISO_MS / 1000 + ' s');               // connected, frames not here yet: the 12 s check decides
+      }, ISO_MS);
       my.onicecandidate = function (e) { if (e.candidate && pc === my) toPhoneStream({ type: 'rtc', cand: e.candidate.candidate, mid: e.candidate.sdpMid, idx: e.candidate.sdpMLineIndex }); };
       my.ontrack = function (e) {
         if (pc !== my) return;
         var s = (e.streams && e.streams[0]) || new MediaStream([e.track]);
         try { if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = 0; } catch (x) {}
-        video.srcObject = s; var pl = video.play(); if (pl && pl.catch) pl.catch(function () {});
+        video.srcObject = s; lastN = frameCount(); var pl = video.play(); if (pl && pl.catch) pl.catch(function () {});
       };
       my.onconnectionstatechange = function () {
         if (pc !== my) return;
         note('pc ' + my.connectionState);
-        if (my.connectionState === 'connected') rtcFails = 0;
+        if (my.connectionState === 'connected') { rtcFails = 0; linked = pcLinked = true; }
+        if (my.connectionState === 'failed' && !linked) { noLink('failed before it connected'); return; }
         if (my.connectionState === 'failed') {
-          my.close(); pc = null; rtcFails++;
+          clearTimeout(isoTimer); my.close(); pc = null; rtcFails++; hideVideo(); gotVideo = false;
+          var p = document.getElementById('msg'); p.className = ''; p.textContent = 'The picture stopped… reconnecting to your phone';
           if (rtcFails >= 3) { note('webrtc failed 3 times'); retry(); } else { setTimeout(want, 800); armFallback(); }
         }
       };
@@ -278,12 +297,37 @@
       if (pc && pc.remoteDescription) pc.addIceCandidate(ci).catch(function () {}); else if (early.length < 50) early.push(ci);
     }
   }
-  video.addEventListener('playing', function () {
-    if (!streaming) return;
-    if (!gotVideo) note('video playing ' + video.videoWidth + 'x' + video.videoHeight);
-    gotVideo = true; rounds = 0; tooSlow = false; clearTimeout(fallbackTimer); st.via = 'video';
+  // NEVER BLACK (12/22): 'playing' alone is not a picture. The video view comes up only once frames are really
+  // decoded, and goes back to the status text when they stop for STALL_MS
+  function frameCount() { return 'webkitDecodedFrameCount' in video ? video.webkitDecodedFrameCount : vfc; }
+  if (!('webkitDecodedFrameCount' in video) && video.requestVideoFrameCallback) {
+    (function tick() { vfc++; video.requestVideoFrameCallback(tick); })();
+    vfc = 0;
+  }
+  function hideVideo() { shown = false; document.body.classList.remove('video'); }
+  function showVideo() {
+    note('picture ' + video.videoWidth + 'x' + video.videoHeight);
+    shown = true; gotVideo = true; rounds = 0; tooSlow = false; isolated = false; st.via = 'video';
+    clearTimeout(fallbackTimer); clearTimeout(isoTimer);
     document.body.classList.add('video');
-  });
+  }
+  setInterval(function () {
+    if (!streaming || !pc || !video.srcObject) return;
+    var n = frameCount(), now = Date.now();
+    if (n < lastN) lastN = n;                                // a new video source counts from 0 again
+    // a real frame: counted, from a connected link, and a real size (Chrome plays a 2x2 black frame when a remote
+    // track starts or ends, and fires 'playing' for it: that was the hotel's black screen)
+    if (n > lastN && pcLinked && video.videoWidth > 16) { lastN = n; lastFrameAt = now; if (!shown) showVideo(); return; }
+    if (shown && now - lastFrameAt > STALL_MS) { note('picture stopped'); retry(); }
+  }, 250);
+  // the direct phone -> TV link can't be made on this Wi-Fi (hotel client isolation): straight to the last resort
+  function noLink(why) {
+    if (!streaming || checking) return;
+    note('isolated network: ' + why);
+    isolated = true; st.isolated = true;
+    runHere();
+  }
+  video.addEventListener('playing', function () { if (streaming) note('video playing ' + video.videoWidth + 'x' + video.videoHeight); });
 
   window.__castTest = { onPhone: onPhone };   // the headless test drives the same function the Cast channel calls
   // manual / test: receiver.html?room=ABCD opens straight away
